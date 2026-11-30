@@ -52,7 +52,7 @@
 
 - [T-Auto/dsh-ops 官方仓库](https://github.com/T-Auto/dsh-ops) — DSH 原生工具插件；可用性由安装版本、preset、作用域和工具 schema 决定。
 - [使用指南](https://github.com/T-Auto/dsh-ops/blob/main/docs/使用指南.md) · [English usage](https://github.com/T-Auto/dsh-ops/blob/main/docs/usage.md) — 安装、preset、工具发布和 CLI 命令。
-- [组件参考](https://github.com/T-Auto/dsh-ops/blob/main/docs/组件参考.md) — Native/PTC 工具、参数、安全和结果契约。
+- [组件参考](https://github.com/T-Auto/dsh-ops/blob/main/docs/组件参考.md) — Native/PTC 工具、参数、安全和结果契约。\n- [当前 Bash tool schema](https://github.com/T-Auto/dsh-ops/blob/main/src/shells/tool.ts) · [参数与超时常量](https://github.com/T-Auto/dsh-ops/blob/main/src/shells/constants.ts) — 核验 `timeoutMs`、BASH_ARGUMENTS 与实际 timeout 上界；不要仅凭旧组件参考推断当前参数。
 - [PTC SDK 按需加载](https://github.com/T-Auto/dsh-ops/blob/main/docs/PTC按需加载.md) · [English](https://github.com/T-Auto/dsh-ops/blob/main/docs/ptc-sdk-loading.md) — `ops_load_sdk` 选择、下一轮发布和权限边界。
 - [文件批量操作](https://github.com/T-Auto/dsh-ops/blob/main/docs/文件批量操作.md) · [English](https://github.com/T-Auto/dsh-ops/blob/main/docs/file-batching.md) — `ops_read_files`、revision、分页和部分结果。
 - [运维 CLI 源码](https://github.com/T-Auto/dsh-ops/blob/main/bin/dsh-ops.mjs) · [package.json](https://github.com/T-Auto/dsh-ops/blob/main/package.json) · [Changelog](https://github.com/T-Auto/dsh-ops/blob/main/docs/CHANGELOG.md)。
@@ -83,7 +83,7 @@
 | `ops_load_sdk` | PTC-only；为下一轮请求加载 1–5 个 API，不执行文件操作 |
 
 - `ops_glob.pattern` 是字符串数组，`ops_grep.pattern` 是单一 regex 字符串，`ops_replace.pattern` 是字面字符串。
-- Native glob/grep 不遍历 symlink、junction、reparse point、隐藏文件和 `.git`；不要将其误判为“全仓库无匹配”。
+- Native `ops_glob` / `ops_grep` 默认跳过点前缀目录；需要隐藏目录时传 `includeHidden: true`（默认 `false`）。即便启用，仍排除 `node_modules`、`target`、`.venv`、`.git` 与 `.dsh-ops` 内务项，且不跟随 symlink、junction、reparse point。
 - 固定文件操作受凭据围栏及当前授权控制。read-only 会话拒绝替换（包括 dry-run）；写入使用 CAS/revision 与原子发布。Bash/`run_code` 受 OS sandbox，失败不得裸执行。
 - PTC 文件、batch、result API 的失败可能作为 Outcome 值返回；检查状态、错误码、覆盖信息和副作用状态。Bash 返回 foreground/background/promoted；副作用未知时不得自动重放。
 
