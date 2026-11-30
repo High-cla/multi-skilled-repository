@@ -52,7 +52,8 @@
 
 - [T-Auto/dsh-ops 官方仓库](https://github.com/T-Auto/dsh-ops) — DSH 原生工具插件；可用性由安装版本、preset、作用域和工具 schema 决定。
 - [使用指南](https://github.com/T-Auto/dsh-ops/blob/main/docs/使用指南.md) · [English usage](https://github.com/T-Auto/dsh-ops/blob/main/docs/usage.md) — 安装、preset、工具发布和 CLI 命令。
-- [组件参考](https://github.com/T-Auto/dsh-ops/blob/main/docs/组件参考.md) — Native/PTC 工具、参数、安全和结果契约。\n- [当前 Bash tool schema](https://github.com/T-Auto/dsh-ops/blob/main/src/shells/tool.ts) · [参数与超时常量](https://github.com/T-Auto/dsh-ops/blob/main/src/shells/constants.ts) — 核验 `timeoutMs`、BASH_ARGUMENTS 与实际 timeout 上界；不要仅凭旧组件参考推断当前参数。
+- [组件参考](https://github.com/T-Auto/dsh-ops/blob/main/docs/组件参考.md) — Native/PTC 工具、参数、安全和结果契约。
+- [当前 Bash tool schema](https://github.com/T-Auto/dsh-ops/blob/main/src/shells/tool.ts) · [参数与超时常量](https://github.com/T-Auto/dsh-ops/blob/main/src/shells/constants.ts) — 核验 `timeoutMs`、BASH_ARGUMENTS 与实际 timeout 上界；不要仅凭旧组件参考推断当前参数。
 - [PTC SDK 按需加载](https://github.com/T-Auto/dsh-ops/blob/main/docs/PTC按需加载.md) · [English](https://github.com/T-Auto/dsh-ops/blob/main/docs/ptc-sdk-loading.md) — `ops_load_sdk` 选择、下一轮发布和权限边界。
 - [文件批量操作](https://github.com/T-Auto/dsh-ops/blob/main/docs/文件批量操作.md) · [English](https://github.com/T-Auto/dsh-ops/blob/main/docs/file-batching.md) — `ops_read_files`、revision、分页和部分结果。
 - [运维 CLI 源码](https://github.com/T-Auto/dsh-ops/blob/main/bin/dsh-ops.mjs) · [package.json](https://github.com/T-Auto/dsh-ops/blob/main/package.json) · [Changelog](https://github.com/T-Auto/dsh-ops/blob/main/docs/CHANGELOG.md)。
@@ -91,7 +92,7 @@
 
 PTC 模型入口是 `run_code`。先读取当前 `tools:sdk`、`ctx.ptcRuntime.language` 与 schema；需要 API 时用 `tools.ops_load_sdk({ tools: ['grep', 'read_files'] })` 请求准确名称，一次 1–5 个。成功 Outcome 的 `data.nextTurn: true` 表示 API 在当前步骤提交后的下一轮模型请求发布；当前冻结 SDK 快照不能立即使用新 API。加载器不执行文件操作、不授予权限。除 `result` 的特定隐式加载例外外，API 仍受 allowedTools 和运行时权限约束。
 
-`ops_bash` 默认超时 120 秒、上限 600 秒。只有宿主 jobs 服务可用且当前 schema 提供 `run_in_background` 时才能后台化，再用宿主 `job_output` / `job_kill`。不要使用已移除的旧后台组件名称：`ops_run`、`ops_run_background`、`ops_job_output`、`ops_job_list`、`ops_job_kill`。
+`ops_bash` 当前源码的超时字段为 `timeoutMs`（毫秒），默认 120,000 ms。当前上游 `main` 的 `src/shells/constants.ts` 将 `MAX_BASH_TIMEOUT_MS` 定义为 2,147,483,647 ms，而组件参考和 troubleshooting 文档仍写 600 秒；应以已安装版本的实际 schema/源码为准，不要跨版本硬编码上限。当前源码的 `BASH_ARGUMENTS` 不含 `run_in_background`；只有实际运行时 schema 声明它且宿主 jobs 服务可用时才使用后台模式，否则运行有界前台命令。不要使用已移除的旧后台组件名称：`ops_run`、`ops_run_background`、`ops_job_output`、`ops_job_list`、`ops_job_kill`。
 
 ## 4. FastCtx：本地仓库 MCP 与 Bash 工具
 
