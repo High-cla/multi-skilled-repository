@@ -147,7 +147,7 @@ const page = await tools.ops_read_files({
 });
 const item = page.data?.items?.[0];
 if (page.status !== "completed" || !item || item.error) {
-  return { status: page.status, error: item?.error ?? page.error ?? null };
+  return { status: page.status, error: ("error" in page ? page.error : item?.error) ?? null };
 }
 return {
   status: page.status,
