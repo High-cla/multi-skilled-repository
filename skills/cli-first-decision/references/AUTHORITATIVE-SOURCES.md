@@ -249,3 +249,25 @@ Context7 是文档索引，不是官方真相来源；gh skill / ctx7 skills 的
 - [ ] GitHub CLI 认证 host/account、目标仓库和最小权限已核验，且未泄露 token。
 - [ ] Context7 的目标 library ID/version 已解析，关键事实已回到官方原文核验。
 - [ ] 安装任何 Agent Skill 前已预览来源、脚本、副作用和许可证。
+
+
+## 11. DSH PTC 生命周期、文件写入与声明式配置
+
+### dsh-ops
+
+- [PTC progressive SDK loading](https://github.com/T-Auto/dsh-ops/blob/main/docs/PTC%E6%8C%89%E9%9C%80%E5%8A%A0%E8%BD%BD.md) — allowedTools、alwaysLoaded、two-step next-turn loading、resident API 和 PTC scope。
+- [PTC publication implementation](https://github.com/T-Auto/dsh-ops/blob/main/src/publication/ptc.ts) — pending/selected、step/end commit、attach/detach、presentation revision、policy refusal。
+- [PTC capability registry](https://github.com/T-Auto/dsh-ops/blob/main/src/capabilities/registry.ts) · [PTC config](https://github.com/T-Auto/dsh-ops/blob/main/src/ptc/config.ts) — API inventory、resident/loadable classification 与配置校验。
+- [File contracts](https://github.com/T-Auto/dsh-ops/blob/main/docs/file-contracts.md) — write/edit expectedRevision、explicit absent creation、CAS、replace 的独立版本核验语义。
+- [File batching guide](https://github.com/T-Auto/dsh-ops/blob/main/docs/%E6%96%87%E4%BB%B6%E6%89%B9%E9%87%8F%E6%93%8D%E4%BD%9C.md) — 多文件分页、逐文件 complete/nextOffset/error、读取预算和覆盖状态。
+- [Preset generation](https://github.com/T-Auto/dsh-ops/blob/main/docs/presets.md) · [PROVENANCE.md](https://github.com/T-Auto/dsh-ops/blob/main/docs/PROVENANCE.md) · [sync generator](https://github.com/T-Auto/dsh-ops/blob/main/scripts/sync-preset-ops-ptc.mjs) — generated fragment 的 source、允许差异、hash 和 --check。
+
+### DeepSeek Harness
+
+- [Filesystem observation policy (Chinese)](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/fs/fs-observation-policy/README.zh.md) — tools.write/edit 的 read-before-mutation 与 stale-version 规则；确认目标 composition 是否实际挂载该插件。
+- [Filesystem subsystem](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/filesystem.zh.md) — 文件系统 capability、provider、工具与策略边界。
+- [Profiles and bundles](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md) — profile bundle、profile/home/CLI patches 与 preset plugins 的 overlay 顺序和整行 config 替换。
+- [Tool registration scopes](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/tools.zh.md) — agent scope tool shadowing、registry schema 与执行器注册边界。
+- [Deprecated executor selector source](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/core/agent-tool-presentation/src/index.ts) · [package metadata](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/core/agent-tool-presentation/package.json) · [migration guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.1-rc.2/tool-executor-plugins/guide.zh.md) — 根据旧 selector 的真实 apply 行为迁移到直接挂载 Native/PTC executor。
+
+Context7 library resolution 能帮助定位 Harness 的官方文档；当前检索未返回可直接索引的 dsh-ops library，因此 dsh-ops 的行为结论以其 GitHub 源码和 docs 为准。Context7 不是运行时 schema，也不替代目标安装版本核验。
