@@ -36,13 +36,7 @@ metadata:
 |---|---|
 | 结构搜索、规则、pattern、批量代码改写 | ast-grep |
 | 符号、调用链、依赖、影响面、架构 | codebase-memory |
-| 工具选择、并行、调用合并、是否委派 | cli-first-decision |
-| 写或改代码 | clean-code、coding-standards；非简单新功能且方案未定时先用 brainstorming；可测试行为变更用 test-driven-development；先读现有实现并明确契约/验收条件，边界、错误、资源、并发和性能规则见 [PROGRAMMING-RULES.md](references/PROGRAMMING-RULES.md) |
-| Bug、复现、报错定位 | systematic-debugging |
-| 写计划或执行计划 | writing-plans、executing-plans |
-| 代码审查 | requesting-code-review、receiving-code-review、code-review |
-| 长任务或跨会话续跑 | long-task-continuation |
-| 多子智能体并行 | dispatching-parallel-agents、subagent-driven-development |
+| 先读现有实现并明确契约/验收条件，边界、错误、资源、并发和性能规则见 [PROGRAMMING-RULES.md](references/PROGRAMMING-RULES.md) |
 | JSON/YAML 解析 | jq-query |
 | HTTP/API 调试 | git-curl |
 | 文件查找/全文搜索/模糊过滤 | fd-find、rg-search、fzf-filter |
@@ -423,7 +417,6 @@ DSH 行为以当前工具 schema 和目标版本官方资料为准：[Agent Team
 - AST 结构改写使用宽泛正则。
 - 用全文搜索代替调用链/影响面分析。
 - 未检查工具 schema 就调用想象中的工具。
-- 把 GitHub / Context7 插件当成默认依赖。
 - 无依赖且收益明确的调用被串行执行。
 - 批量请求已可合并却重复往返。
 - 并行执行者写入同一文件。
