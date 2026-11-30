@@ -1,6 +1,6 @@
 {
   "skill": "cli-first-decision",
-  "version": "3.10",
+  "version": "3.11",
   "description": "Regression cases for CLI/MCP routing, official GitHub and Context7 docs/skills discovery, Agent Skills validation, safe remote writes, DSH PTC contracts, bounded concurrency, background jobs, context budgeting, FastCtx behavior, and recovery.",
   "cases": [
     {
