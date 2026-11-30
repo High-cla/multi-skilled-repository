@@ -245,7 +245,7 @@ CLI 在 FastCtx 的 run 中执行，不能假设所有命令已安装；必要�
 
 ## 8. 远程仓库、官方文档与 Agent Skills
 
-GitHub / Context7 connector 与 gh / ctx7 CLI 都是可选通道，不是所有运行环境的硬依赖。先检查当前注册工具、二进制版本、帮助文本和权限；使用已存在的最短路径，不为使用 CLI 而增加往返。
+先检查当前注册工具、二进制版本、帮助文本和权限；使用已存在的最短路径，不为使用 CLI 而增加往返。
 
 ### GitHub 仓库与 CLI
 
@@ -472,7 +472,6 @@ DSH 行为以当前工具 schema 和目标版本官方资料为准：[Agent Team
 [ ] 本地文件优先 FastCtx
 [ ] 结构搜索使用 ast-grep
 [ ] 符号/调用链使用 codebase-memory
-[ ] GitHub / Context7 不作为默认依赖；先检查 connector / CLI 的真实可用性
 [ ] 当前 API/CLI 文档已按 lockfile 版本经 Context7 定位，并回到官方原文核验关键事实
 [ ] Agent Skill 来源、脚本、许可证和 SKILL.md 已审阅；验证前未盲目安装或执行
 [ ] GitHub 写入使用最小权限；安全校验或审批拒绝后不尝试绕过
