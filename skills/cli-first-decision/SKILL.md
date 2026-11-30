@@ -130,18 +130,14 @@ metadata:
 | 单文件精确多段编辑 | `ops_edit_file` 或宿主 `edit` | 使用当前 revision/CAS；语义改写优先宿主 edit |
 | Bash 命令 | `ops_bash` | 短命令传 `command`；长脚本传 `script_path`；服从 DSH 沙箱 |
 | 长任务 | `ops_bash` + 宿主 jobs | 仅 schema 提供 `run_in_background` 时启用；用宿主 `job_output` / `job_kill` 跟踪 |
-| 审计式批量文件操作 | `ops_batch` | 仅用于其支持的 copy / move / remove 预检与执行，不当作通用 shell 批处理 |
-| 大型结构化结果 | `ops_result` | 通过有界引用写入、分页和释放，避免把全量结果带回上下文 |
 
 ### 按 DSH preset 选择工具面
 
-- **Standard / Cordis** 通常常驻 inspect/glob/grep；**Minimal** 没有常驻文件工具基线，需动态发现；**PTC / OPS-PTC** 通过 run_code 与当前 tools:sdk 调用，默认 loader 两阶段提交，详见 [PTC-EXECUTION.md](references/PTC-EXECUTION.md)。
-- 工具目录不是当前 scope 的可调用证明；只依据当前工具表、allowedTools、executor、权限和 schema。
+Standard/Cordis 通常常驻 inspect/glob/grep；Minimal 需动态发现；PTC/OPS-PTC 使用 run_code 与当前 tools:sdk，loader 两阶段提交（见 [PTC-EXECUTION.md](references/PTC-EXECUTION.md)）。工具目录不等于当前 scope 的可调用证明；以当前工具表、allowedTools、executor、权限和 schema 为准。
 
 ### Native 文件工具规则
 
-- Native ops_glob / ops_grep 默认跳过点前缀目录；需要 .github、.vscode 等隐藏目录时传 includeHidden: true。它不会包含 node_modules、target、.venv、.git，也不跟随 symlink/junction/reparse point；改变分页绑定参数会使 continuation 失效。
-- 参数和分页细节：ops_glob.pattern 是数组、ops_grep.pattern 是正则、ops_replace.pattern 是字面文本；ops_read_files 需检查顶层和逐文件 complete/nextOffset/error。read-only 拒绝 mutating API，不能通过换工具绕过。完整 schema 见 [DSH-OPS-AND-FASTCTX.md](references/DSH-OPS-AND-FASTCTX.md)。
+Native glob/grep 默认跳过隐藏目录；需包含时传 includeHidden:true（仍排除 node_modules/target/.venv/.git 且不跟随链接）。参数语义、分页覆盖和权限细节见 [DSH-OPS-AND-FASTCTX.md](references/DSH-OPS-AND-FASTCTX.md)。
 
 ### Shell 与任务规则
 
