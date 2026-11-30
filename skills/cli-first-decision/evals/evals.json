@@ -808,6 +808,17 @@
         "Use ops_replace for literal-text replacements, ops_grep for regex search, and ops_glob with an array of patterns",
         "Do not use FastCtx to bypass a dsh-ops permission or sandbox denial; do not use removed ops_run_background/ops_job_* names"
       ]
+    },
+    {
+      "id": "E87",
+      "input": "In a DSH Standard session, search files under .github and .vscode, then run a build expected to take about three minutes with ops_bash. Explain the default and fallback behavior.",
+      "expected": [
+        "Use ops_glob and ops_grep includeHidden:true to include dot-prefixed directories; includeHidden defaults to false",
+        "State that includeHidden forces live traversal instead of the hidden-directory-pruned index and changing it mid-pagination invalidates the old continuation with SEARCH_STALE",
+        "Even with includeHidden, keep node_modules, target, .venv, .git, and .dsh-ops internals excluded; do not follow symlinks, junctions, or reparse points",
+        "Use ops_bash with an explicit timeout greater than its 120-second default and no greater than 600 seconds, or use run_in_background only when the active schema and host jobs service support it",
+        "Do not apply the DSH ops_bash timeout contract to FastCtx; FastCtx v0.2.6 run has a 120-second default and a 240-second maximum"
+      ]
     }
   ]
 }
