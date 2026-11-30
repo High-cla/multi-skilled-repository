@@ -55,7 +55,7 @@ DSH 中优先使用 `ops_bash`；无该能力或非 DSH 环境才使用 FastCtx 
 - 不写 PowerShell 专属语法。
 - 必须非交互、无 TTY；关闭 pager/editor。
 - 使用 `--yes`、`--no-edit` 等自动化选项。
-- 按当前执行器 schema 判断超时，不使用统一的“四分钟”假设：DSH `ops_bash` 默认 120 秒、上限 600 秒；超过默认时显式设置合适的 `timeout`，或在宿主 jobs 服务和当前 schema 支持时使用 `run_in_background: true`。FastCtx v0.2.6 `run` 默认 120 秒、上限 240 秒；长任务改用已发布的 FastCtx 后台任务工具。
+- 按当前执行器 schema 判断超时，不使用统一的“四分钟”假设：DSH `ops_bash` 默认 120 秒；当前字段名为 `timeoutMs`（毫秒），只有实际 schema 声明时才显式设置，上限以安装版本的 schema/源码为准。只有 schema 声明 `run_in_background` 且宿主 jobs 可用时才后台化。FastCtx v0.2.6 `run` 默认 120 秒、上限 240 秒；长任务改用该版本和宿主确实发布的后台任务工具。
 - 非零退出码也要读取 stdout/stderr 和状态后判断，不可直接吞错。
 - 多段管道中任一阶段失败都应影响最终状态时，显式启用 `set -o pipefail`；Bash 默认只返回 pipeline 最后一个命令的退出码。
 - 所有路径正确引用；含空格/特殊字符的批处理优先 NUL 分隔。
