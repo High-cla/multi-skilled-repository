@@ -150,7 +150,7 @@ metadata:
 ### Shell 与任务规则
 
 - `ops_bash` 是 DSH 场景下首选 Bash 入口；Windows 原生 PowerShell 操作用宿主选择的 `pwsh`，不要混写 Bash 和 PowerShell 语法。
-- `ops_bash` 默认超时为 120 秒、上限 600 秒；预计耗时超过默认值时，按当前 schema 显式设置合适的 `timeout`（不超过 600 秒），或仅在 schema 提供 `run_in_background: true` 且宿主 jobs 服务可用时后台化，再用宿主 `job_output` / `job_kill`。没有 jobs 服务时不得臆造后台能力。
+- `ops_bash` 默认超时为 120 秒；当前工具参数名是 `timeoutMs`（毫秒），只有当前会话 schema 声明该字段时才显式设置。上限以已安装版本的实际 schema/源码为准，不能把文档中的静态上限套用到所有版本。只有当前 schema 也声明 `run_in_background` 且宿主 jobs 服务可用时才后台化，再用宿主 `job_output` / `job_kill`；否则运行有界前台命令。
 - 检查 `foreground`、`background` 或 `promoted` 状态、退出码、stdout/stderr 和 `failure`。非幂等命令启动后若副作用未知，先查状态再决定是否重试。
 - `ops_bash` / `run_code` 受 DSH OS sandbox；失败时绝不能裸执行或切换到权限更宽的执行器。
 
