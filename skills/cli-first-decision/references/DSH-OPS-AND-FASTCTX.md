@@ -40,7 +40,7 @@
 - `ops_grep.pattern`：单个正则字符串。
 - `ops_replace.pattern`：字面文本字符串。
 
-Native `ops_glob` / `ops_grep` 默认跳过点前缀目录；需要 `.github`、`.vscode` 等隐藏目录时设置 `includeHidden: true`。该开关只解除隐藏目录剪枝，`node_modules`、`target`、`.venv`、`.git` 仍被排除，symlink、junction、reparse point 不跟随，`.dsh-ops` 内务文件始终隐藏。启用后使用实时遍历而非索引；分页过程中切换开关会使旧 continuation 返回 `SEARCH_STALE`。不要把默认排除的路径说成“全仓库无匹配”。
+Native `ops_glob` / `ops_grep` 默认跳过点前缀目录；需要 `.github`、`.vscode` 等隐藏目录时设置 `includeHidden: true`。该开关只解除隐藏目录剪枝，`node_modules`、`target`、`.venv`、`.git` 仍被排除，symlink、junction、reparse point 不跟随，`.dsh-ops` 内务文件始终隐藏。启用后使用实时遍历而非索引；分页过程中切换开关会使旧 continuation 返回 `SEARCH_STALE`。不要把默认排除的路径说成“全仓库无匹配”。 两个工具的 `includeHidden` 参数默认值均为 `false`。
 
 `ops_read_files` 的部分结果必须按两层检查：顶层 `complete` / `pending`，以及每个文件自己的 `complete` / `nextOffset` / `error`。顶层 `pending: 0` 不保证所有文件范围均读完；按回执续读，保留错误与覆盖信息。
 
