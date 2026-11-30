@@ -4,6 +4,7 @@
 
 ## 0. 扩展参考
 
+- [DSH dsh-ops 优先、FastCtx 退路与工具边界](DSH-OPS-AND-FASTCTX.md)
 - [CLI 工具链、命令模板和 FastCtx Shell 约定](CLI-TOOLS.md)
 - [从零开始的架构选择、官方文档调研与 ADR/C4](ARCHITECTURE-DESIGN.md)
 - [编程规则、速度与内存优先优化](PROGRAMMING-RULES.md)
@@ -21,42 +22,25 @@
 
 | 场景 | 首选 | 备选/降级 | 不要这样做 |
 |---|---|---|---|
-| 已知本地文件读取 | FastCtx inspect_local_file | 内置 Read | 用 shell cat / Get-Content |
-| 多文件读取 | 一次 inspect_local_file(files=[...]) | 分批读取 | 一个文件一次工具调用 |
-| 文件名搜索 | FastCtx glob | fd | 多层递归 ls/find |
-| 全文搜索 | FastCtx grep | rg | 全文 Read 后肉眼查 |
-| 结构搜索/改写 | ast-grep (sg) | 语义编辑 | 正则硬改代码 |
+| 已知本地文件读取（DSH） | `ops_inspect_local_file` | FastCtx `inspect_local_file`（仅能力缺失） | 忽略当前 preset/schema，或因权限拒绝换工具 |
+| 多文件读取（DSH） | `ops_read_files` | FastCtx `inspect_local_file(files=[...])` | 一个文件一次工具调用 |
+| 文件名搜索 | `ops_glob` | FastCtx `glob`；CLI `fd` | 多层递归 ls/find |
+| 全文搜索 | `ops_grep` | FastCtx `grep`；CLI `rg` | 全文 Read 后肉眼查 |
+| 结构搜索/改写 | ast-grep (`sg`) | 语义编辑 | 正则硬改代码 |
 | 符号/调用链/依赖 | codebase-memory | grep + sg 交叉验证 | 只靠关键词猜调用链 |
-| 跨文件机械替换 | FastCtx replace | sd | 逐文件 Edit |
-| 语义重写 | edit/write | 专项代码技能 | 盲目批量替换 |
-| JSON | jq | 项目原生脚本 | 字符串切割 JSON |
-| YAML/XML | yq | 对应语言解析库 | 普通文本替换结构字段 |
-| HTTP | curl | git-curl / 当前可用 API | 多层 wrapper |
-| 长命令 | run_background | 拆成可恢复阶段 | 前台超过四分钟 |
-| MCP 退路 | mcp2cli @<name> | 已注册等价工具 | 假设任何 MCP 都已 bake |
+| 跨文件机械替换 | `ops_replace`（字面文本） | FastCtx `replace`；`sd` | 把 regex 传给字面替换 API |
+| 语义重写 | 宿主 `edit/write` | `ops_edit_file` | 盲目批量替换 |
+| Bash 命令 | `ops_bash` | FastCtx `run` | dsh-ops 受限执行被拒后改用 FastCtx |
+| 长命令 | `ops_bash` + 宿主 jobs（可用时） | FastCtx `run_background` | 假设旧 `ops_job_*` 工具仍存在 |
+| MCP 退路 | FastCtx MCP | 已安装等价 CLI / 内置工具 | 假设任意 MCP 都已 bake |
 
 GitHub、Context7 插件不是本地 DSH 的必需依赖。它们只有在当前运行时实际注册时才可选择。
 
-## 3. FastCtx 操作约定
+## 3. 工具路由约定
 
-| 工具 | 用途 | 要点 |
-|---|---|---|
-| inspect_local_file | 读取一个或多个文件 | 多文件用 files 数组一次提交 |
-| grep | 搜索文件内容 | 收窄目录、文件类型和上下文 |
-| glob | 查找路径 | 使用 glob pattern |
-| replace | 跨文件文本替换 | dry-run；保留编码/行尾；拒绝并发修改 |
-| run | Bash 命令 | POSIX Bash、非交互、无 TTY |
-| run_background | 长任务 | 预计超过四分钟时启动 |
-| job_list | 查询后台任务 | 找回已有 job_id |
-| job_output | 获取任务输出 | 按 job_id 查询 |
-| job_kill | 停止后台任务 | 先核对 job_id |
+DSH 的 preset 可能只发布部分工具：Standard/Cordis 通常有常驻 `ops_inspect_local_file`、`ops_glob`、`ops_grep`；`ops_read_files` 与 `ops_result` 按需发现。Minimal 通过动态发现激活工具；PTC/OPS-PTC 通过 `run_code` 与生成的 SDK 调用。详细规则见 [DSH-OPS-AND-FASTCTX.md](DSH-OPS-AND-FASTCTX.md)。
 
-所有 FastCtx 结果检查最后一行：
-
-- Complete：结果完整，停止续读。
-- Partial：仅使用返回的续读参数原样继续。
-
-非零退出码也需要读取 stdout、stderr 和退出状态后再判断。不得把非零退出码误判为工具崩溃，也不得因命令启动成功就报告业务成功。
+FastCtx 只有在 dsh-ops 缺失所需能力或非 DSH 环境时才作为第二选择。FastCtx 服务器继承自己的宿主进程权限；不得将其用作 dsh-ops 权限拒绝后的旁路。
 
 ## 4. CLI 命令模板
 
