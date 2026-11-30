@@ -55,7 +55,7 @@ Native `ops_glob` / `ops_grep` 默认跳过点前缀目录；需要 `.github`、
 
 ## 5. Bash、后台任务与失败处理
 
-`ops_bash` 常规默认超时 120 秒、上限 600 秒。预计长任务只有在当前工具 schema 提供 `run_in_background` 且宿主 jobs 服务可用时才后台化；后台后通过宿主 `job_output` 收集，通过 `job_kill` 停止。没有 jobs 服务时不要臆造后台参数。
+`ops_bash` 默认超时为 120 秒；当前源码声明的参数名为 `timeoutMs`（毫秒）。只有当前会话 schema 声明该字段时才显式设置，且上限以已安装版本的实际 schema/源码为准。组件参考与当前 `src/shells/constants.ts` 对最大值的描述存在差异，不能跨版本硬编码 600 秒。当前源码的 Bash 参数表不含 `run_in_background`；仅在实际运行时 schema 声明它且宿主 jobs 服务可用时才使用后台模式，否则运行有界前台命令。
 
 读取返回的 `foreground`、`background` 或 `promoted` 状态、stdout/stderr、退出码和 `failure`。Bash 参数错误与执行器不可用也可能以失败值返回，不应只依赖异常捕获。文件工具、`ops_batch` 与 `ops_result` 的 PTC 结果也可能以 Outcome 值返回：区分 `completed`、`partial`、`rejected`、`conflict`、`error`、`unknown`，并检查错误码、覆盖信息、`effectState` 与重试策略。
 
