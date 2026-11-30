@@ -94,23 +94,6 @@ PTC 模型入口是 `run_code`。先读取当前 `tools:sdk`、`ctx.ptcRuntime.l
 
 `ops_bash` 当前源码的超时字段为 `timeoutMs`（毫秒），默认 120,000 ms。当前上游 `main` 的 `src/shells/constants.ts` 将 `MAX_BASH_TIMEOUT_MS` 定义为 2,147,483,647 ms，而组件参考和 troubleshooting 文档仍写 600 秒；应以已安装版本的实际 schema/源码为准，不要跨版本硬编码上限。当前源码的 `BASH_ARGUMENTS` 不含 `run_in_background`；只有实际运行时 schema 声明它且宿主 jobs 服务可用时才使用后台模式，否则运行有界前台命令。不要使用已移除的旧后台组件名称：`ops_run`、`ops_run_background`、`ops_job_output`、`ops_job_list`、`ops_job_kill`。
 
-## 4. FastCtx：本地仓库 MCP 与 Bash 工具
-
-### 官方项目与版本
-
-- [FastCtx 官方仓库](https://github.com/yc-duan/fastctx)
-- [FastCtx v0.2.6 中文 README](https://github.com/yc-duan/fastctx/blob/v0.2.6/README.zh-CN.md) — 与该 release tag 配套的 MCP 工具文档。
-- [FastCtx README（main）](https://github.com/yc-duan/fastctx/blob/main/README.md) — 当前重构分支说明；截至 2026-11-30，main 指向尚未稳定发布的 v1.0.1 beta 重构，不是 v0.2.6 MCP server 的兼容说明。
-- [FastCtx Releases](https://github.com/yc-duan/fastctx/releases) — 区分正式 release 与 pre-release。
-- [FastCtx v0.2.6 Release](https://github.com/yc-duan/fastctx/releases/tag/v0.2.6) — 截至 2026-11-30 最新稳定正式发布版（2026-08-23）。
-- [FastCtx v1.0.1-beta.30 Release](https://github.com/yc-duan/fastctx/releases/tag/v1.0.1-beta.30) — 2026-11-29 发布的最新预览版；release 标记为 pre-release，README 明确说明新重构尚未正式发布。只有本机确实运行该 beta 时才按 beta 源码/帮助文档判断。
-- [v0.2.6 工具 schema 源码](https://github.com/yc-duan/fastctx/blob/v0.2.6/src/tool_schema.rs) · [glob](https://github.com/yc-duan/fastctx/blob/v0.2.6/src/glob_tool.rs) · [grep](https://github.com/yc-duan/fastctx/blob/v0.2.6/src/grep_tool.rs) · [replace](https://github.com/yc-duan/fastctx/blob/v0.2.6/src/edit/replace.rs)
-- [v0.2.6 批量读取](https://github.com/yc-duan/fastctx/blob/v0.2.6/src/read_tool/batch.rs) · [MCP server](https://github.com/yc-duan/fastctx/blob/v0.2.6/src/server.rs) · [Bash server](https://github.com/yc-duan/fastctx/blob/v0.2.6/src/shell_server.rs) · [完整源码树](https://github.com/yc-duan/fastctx/tree/v0.2.6)
-
-版本边界：截至 2026-11-30，正式稳定发布仍是 `v0.2.6`（2026-08-23）；GitHub 最新预览 `v1.0.1-beta.30` 于 2026-11-29 发布并标记为 pre-release。该 beta 是全新重构，不能把 v1 beta 的 World/Hands 架构文档套作 v0.2.6 MCP 工具契约。当前已安装版本由 `fastctx --version` 和实际二进制来源决定。
-
-当前文档核验时，v0.2.6 README 明确改变了 `glob` 的 ignore 行为：`glob` 默认只尊重普通 `.ignore`，不自动套用 `.gitignore`、`.git/info/exclude` 或 global Git ignore，也不自动隐藏 `.git`；需要排除的目录应显式传负 pattern。**不要把 main 分支文档无条件当作所有已安装版本的契约。**
-
 ### MCP 工具和安全边界
 
 FastCtx 官方 README 当前列出九个同级 MCP 工具：
