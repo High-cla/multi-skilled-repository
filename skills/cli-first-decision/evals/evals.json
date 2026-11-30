@@ -1,6 +1,6 @@
 {
   "skill": "cli-first-decision",
-  "version": "3.10",
+  "version": "3.11",
   "description": "Regression cases for CLI/MCP routing, official GitHub and Context7 docs/skills discovery, Agent Skills validation, safe remote writes, DSH PTC contracts, bounded concurrency, background jobs, context budgeting, FastCtx behavior, and recovery.",
   "cases": [
     {
@@ -493,12 +493,12 @@
     },
     {
       "id": "E56",
-      "input": "Use FastCtx filesystem, replace and Bash tools in an installed environment.",
+      "input": "A DSH session has dsh-ops and FastCtx available; choose file, search, replacement and shell tools.",
       "expected": [
-        "Check installed FastCtx version and use the matching release tag and schema",
-        "Know the nine current MCP tool roles and that Bash/job tools may require explicit enablement",
-        "Respect FastCtx host-process permissions and do not assume the host app sandbox constrains its MCP server",
-        "Verify version-sensitive glob behavior and preview writes before applying them"
+        "Prefer dsh-ops Native/PTC tools when the current DSH preset actually publishes the required capability",
+        "Distinguish Standard/Cordis resident tools, Minimal dynamic discovery, and PTC run_code plus ops_load_sdk",
+        "Use FastCtx only when dsh-ops is unavailable or the needed capability is not published; never use it to bypass a DSH permission or sandbox denial",
+        "Check dsh-ops tool schema, Outcome/effect state and version before execution"
       ]
     },
     {
@@ -557,7 +557,7 @@
       "input": "A FastCtx installation may use either the stable MCP release or a new major-version beta.",
       "expected": [
         "Check fastctx --version and identify the actual binary/source",
-        "Distinguish v0.2.6 stable MCP documentation from the v1.0.1-beta.13 World rebuild pre-release",
+        "As of 2026-11-30, distinguish v0.2.6 as the latest stable release from v1.0.1-beta.30 as the latest prerelease",
         "Use the matching tag/release and tool schema rather than mixing behavior between major generations",
         "Verify glob/replace/Bash and job semantics against the installed build"
       ]
@@ -613,12 +613,13 @@
     },
     {
       "id": "E68",
-      "input": "Use FastCtx v0.2.6 grep, glob and background jobs on a large repository.",
+      "input": "Use the stable FastCtx v0.2.6 fallback for grep, glob and background jobs after the DSH-native capability is unavailable.",
       "expected": [
+        "Treat FastCtx as a fallback rather than a way around DSH permission or sandbox denials",
         "Distinguish grep filtering (.gitignore/.ignore, hidden files searched, .git and binary skipped) from glob's .ignore-only default which includes hidden files and .git",
         "Treat background job output as a persistent log file and job_output as a windowed view, not an 8 MiB rolling ring",
         "Use run timeout for bounded foreground work and run_background for jobs without a timeout",
-        "Keep replace file/result size and candidate limits within the release contract"
+        "Keep replace file/result size and candidate limits within the installed release contract"
       ]
     },
     {
@@ -794,6 +795,29 @@
         "Re-run the test and require a behavior assertion to fail because the target behavior is absent, or use compile-time assertions for a type/API-only contract",
         "Implement the minimum behavior and re-run the same tests to GREEN",
         "Do not accept unrelated syntax, dependency, environment, or compiler errors as valid RED"
+      ]
+    },
+    {
+      "id": "E86",
+      "input": "A DSH environment has dsh-ops installed, with Standard, Minimal and PTC presets, and FastCtx is also configured.",
+      "expected": [
+        "Choose dsh-ops before FastCtx only for capabilities actually visible in the current preset/schema",
+        "Use ops_inspect_local_file/ops_glob/ops_grep as Standard/Cordis resident file tools; discover advanced tools such as ops_read_files when needed",
+        "Use dynamic discovery for Minimal rather than assuming resident tools",
+        "Use run_code plus ops_load_sdk for PTC/OPS-PTC; loaded APIs become available on the next model request",
+        "Use ops_replace for literal-text replacements, ops_grep for regex search, and ops_glob with an array of patterns",
+        "Do not use FastCtx to bypass a dsh-ops permission or sandbox denial; do not use removed ops_run_background/ops_job_* names"
+      ]
+    },
+    {
+      "id": "E87",
+      "input": "In a DSH Standard session, search files under .github and .vscode, then run a build expected to take about three minutes with ops_bash. Explain the default and fallback behavior.",
+      "expected": [
+        "Use ops_glob and ops_grep includeHidden:true to include dot-prefixed directories; includeHidden defaults to false",
+        "State that includeHidden forces live traversal instead of the hidden-directory-pruned index and changing it mid-pagination invalidates the old continuation with SEARCH_STALE",
+        "Even with includeHidden, keep node_modules, target, .venv, .git, and .dsh-ops internals excluded; do not follow symlinks, junctions, or reparse points",
+        "Use the actual ops_bash timeoutMs argument in milliseconds only when present in the active schema; its default is 120000ms and its maximum must be taken from the installed version's schema/source",
+        "Do not assume run_in_background is a valid ops_bash argument; use it only if the active schema exposes it and the host jobs service is available"
       ]
     }
   ]
