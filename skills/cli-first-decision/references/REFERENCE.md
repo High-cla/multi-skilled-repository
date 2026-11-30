@@ -77,7 +77,7 @@ sg --pattern 'console.log($A)' --lang ts src
 
 ### 机械替换
 
-DSH 中优先用 `ops_replace`，其 pattern 是字面文本并应先执行 `dryRun`；只有 dsh-ops 未发布该能力或非 DSH 环境才用 FastCtx `replace`。使用 `sd` 时先检查本机版本帮助和预览能力；纯文本替换不得用于依赖语法结构的代码改写。
+DSH 中优先用 `ops_replace`，其 pattern 是字面文本并应先执行 `dryRun`；只有 dsh-ops 未发布该能力或非 DSH 环境才用 FastCtx `replace`，再考虑 `sd` CLI。使用 `sd` 时先检查本机版本帮助和预览能力；纯文本替换不得用于依赖语法结构的代码改写。
 
 ## 5. ast-grep 规则调试
 
