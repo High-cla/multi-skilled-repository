@@ -2,14 +2,16 @@
 
 权威来源与版本策略见 [AUTHORITATIVE-SOURCES.md](AUTHORITATIVE-SOURCES.md)。第三方库/框架文档在 Context7 可用时先 resolve library ID，再 query_docs，并以官方手册和当前版本进行二次核验。
 
-本文件记录 DSH + FastCtx 环境中的命令行路由。FastCtx 是本地文件与命令操作入口；CLI 是组合、过滤、转换和批处理执行层。不要把工具清单误解为所有机器都必然安装了全部二进制：优先使用已配置工具，只有遇到缺失或参数不确定时才做轻量能力检查。
+本文件记录 DSH + dsh-ops + FastCtx 环境中的命令行路由。DSH 会话已发布 dsh-ops 能力时优先走 Native/PTC 工具；FastCtx 仅在能力缺失或非 DSH 环境时作为第二选择；CLI 是组合、过滤、转换和批处理执行层。不要把工具清单误解为所有机器都必然安装了全部二进制：优先使用已配置工具，只有遇到缺失或参数不确定时才做轻量能力检查。
 
 ## 1. 工具链路由总表
 
 | 场景 | 第一选择 | 具体命令/入口 | 备注 |
 |---|---|---|---|
-| 本地文件读写、搜索、替换、命令 | FastCtx MCP | `inspect_local_file`、`grep`、`glob`、`replace`、`run` | 本地文件工具优先，不用 shell 等价物绕开 |
-| 后台命令 | FastCtx MCP | `run_background`、`job_output`、`job_list`、`job_kill` | 超过 run 四分钟限制 |
+| 本地文件读写、搜索、替换 | DSH dsh-ops Native/PTC | `ops_inspect_local_file`、`ops_glob`、`ops_grep`、按需 `ops_read_files` / `ops_replace` | 先核对当前 preset 与 schema；不因权限拒绝换工具 |
+| Bash 命令 | DSH dsh-ops | `ops_bash` | 短命令用 `command`，长脚本用 `script_path`；服从 DSH sandbox |
+| 后台命令 | DSH `ops_bash` + 宿主 jobs | `run_in_background`、`job_output`、`job_kill`（按当前 schema） | 只有 jobs 服务可用时才后台化 |
+| FastCtx 第二选择 | FastCtx MCP | `inspect_local_file`、`grep`、`glob`、`replace`、`run`、job 工具 | 仅 dsh-ops 能力缺失或非 DSH 环境时使用 |
 | 符号、调用链、架构、影响面 | codebase-memory MCP | `mcp__codebase_memory__*` | 先图谱定位，再检查源码 |
 | 结构搜索和结构改写 | ast-grep CLI | `sg` | 路径按 DSH 约定使用 `C:/...` |
 | 全文搜索 | ripgrep | `rg` / `rg-search` | 纯文本检索 |
@@ -31,15 +33,16 @@
 | 任务编排/项目体检 | just | `just` | 先查看项目 `justfile` 和可用任务 |
 | 已 bake MCP 的 CLI 退路 | mcp2cli | `mcp2cli @<name>` | 当前环境已 bake 的 12 个服务；使用前检查映射/help |
 
-## 2. FastCtx 优先级和文件边界
+## 2. DSH dsh-ops 优先级和文件边界
 
 | 操作 | 优先工具 | 避免 |
 |---|---|---|
-| 读文件 | `inspect_local_file` | `cat` / `Get-Content` |
-| 搜内容 | `grep` | `rg` / `findstr` / `Select-String` 作为首选 |
-| 找文件 | `glob` | `dir` / `ls -R` / `find` 作为首选 |
-| 批量替换 | `replace` | 逐文件 edit |
-| 执行命令 | `run` | 内置 shell 的多轮拆分 |
+| 读文件 | DSH `ops_inspect_local_file` | 能力缺失时 FastCtx `inspect_local_file` |
+| 多文件读取 | DSH `ops_read_files` | FastCtx `inspect_local_file(files=[...])` |
+| 搜内容 | DSH `ops_grep` | FastCtx `grep` |
+| 找文件 | DSH `ops_glob` | FastCtx `glob` / `fd` |
+| 批量替换 | DSH `ops_replace`（字面文本） | FastCtx `replace` |
+| 执行命令 | DSH `ops_bash` | FastCtx `run` |
 
 多文件读取必须尽可能一次传入 `files=[{"path":...}, ...]`。结果尾行是 `Partial` 时，只按返回的原样续读参数继续；尾行是 `Complete` 时停止读取。
 
@@ -47,7 +50,7 @@
 
 ## 3. DSH 终端规则
 
-FastCtx `run` 使用 Bash；Windows 下使用 Git Bash 兼容的 POSIX 语法。
+DSH 中优先使用 `ops_bash`；无该能力或非 DSH 环境才使用 FastCtx `run`。Bash 使用 POSIX/Git Bash 兼容语法，Windows 原生 PowerShell 操作用宿主 `pwsh`。
 
 - 不写 PowerShell 专属语法。
 - 必须非交互、无 TTY；关闭 pager/editor。
@@ -121,7 +124,7 @@ just --list
 - `delta`：提高 Git diff 可读性。
 - `just`：复用项目任务，不重复发明脚本入口。
 
-遇到工具缺失时：FastCtx 专用能力优先；其次使用已安装等价 CLI；最后才使用内置工具/手动处理。不要未经用户授权静默安装依赖。
+遇到工具缺失时：先核对 DSH dsh-ops 当前 preset 是否可动态发现/SDK 加载；仍缺失或非 DSH 环境再用 FastCtx；随后才考虑已安装等价 CLI/内置工具。权限或沙箱拒绝不是能力缺失，不得借 FastCtx 绕过。不要未经用户授权静默安装依赖。
 
 
 ### jq 大输入的正确逐实体处理
@@ -138,7 +141,7 @@ jq --stream '…' very-large.json
 
 ## 7. 官方文档与版本来源速查
 
-- **DSH/FastCtx 自身契约**：查看 [AUTHORITATIVE-SOURCES.md](AUTHORITATIVE-SOURCES.md) 的 DSH 与 FastCtx 两节；不要把别的 MCP 宿主或其他版本行为套过来。
+- **DSH/dsh-ops/FastCtx 自身契约**：查看 [AUTHORITATIVE-SOURCES.md](AUTHORITATIVE-SOURCES.md) 对应章节；不要把别的 MCP 宿主或其他版本行为套过来。
 - **Context7**：第三方库/框架检索先 resolve 再 query_docs；项目型专有工具仍以 DSH/FastCtx 上游仓库为准。
 - **Shell/Windows**：GNU Bash Manual、POSIX.1-2024、Git for Windows Technical Overview、MSYS2 Filesystem Paths。
 - **结构与文本搜索**：ast-grep CLI Reference、ripgrep User Guide、fd 与 sd 上游 README/man page。
