@@ -27,8 +27,8 @@
 |---|---|---|
 | 单文件读取 | `ops_inspect_local_file` | 有界 UTF-8 文本行；二进制查看使用 schema 支持的 hex；目录交给 glob/grep |
 | 多文件读取 | `ops_read_files` | 一次提交 1–32 个文件范围；逐文件有独立错误、完成状态和续读位置 |
-| 文件发现 | `ops_glob` | `pattern` 是 glob 字符串数组；`!pattern` 表示排除；至少一个正向 pattern |
-| 内容搜索 | `ops_grep` | `pattern` 是单个 Rust regex 字符串；使用 `glob` 数组缩小范围 |
+| 文件发现 | `ops_glob` | `pattern` 是 glob 字符串数组；`!pattern` 表示排除；至少一个正向 pattern；需遍历点前缀目录时传 `includeHidden: true` |
+| 内容搜索 | `ops_grep` | `pattern` 是单个 Rust regex 字符串；使用 `glob` 数组缩小范围；需搜索点前缀目录时传 `includeHidden: true` |
 | 机械式批量替换 | `ops_replace` | `pattern` 是字面文本而非 regex；先 `dryRun`，写入使用 revision/CAS 与原子替换 |
 | 单文件精确编辑 | `ops_edit_file` | 1–100 段编辑；必须提供读取/stat 得到的准确 `expectedRevision`；不是跨文件事务 |
 | Bash | `ops_bash` | 短命令用 `command`，长脚本用 `script_path`；受 DSH OS sandbox |
@@ -40,7 +40,7 @@
 - `ops_grep.pattern`：单个正则字符串。
 - `ops_replace.pattern`：字面文本字符串。
 
-Native glob/grep 不遍历符号链接、junction、reparse point、隐藏文件和 `.git`。如果任务需要这些路径，应明确报告搜索覆盖范围；不要把工具排除的路径说成“全仓库无匹配”。
+Native `ops_glob` / `ops_grep` 默认跳过点前缀目录；需要 `.github`、`.vscode` 等隐藏目录时设置 `includeHidden: true`。该开关只解除隐藏目录剪枝，`node_modules`、`target`、`.venv`、`.git` 仍被排除，symlink、junction、reparse point 不跟随，`.dsh-ops` 内务文件始终隐藏。启用后使用实时遍历而非索引；分页过程中切换开关会使旧 continuation 返回 `SEARCH_STALE`。不要把默认排除的路径说成“全仓库无匹配”。
 
 `ops_read_files` 的部分结果必须按两层检查：顶层 `complete` / `pending`，以及每个文件自己的 `complete` / `nextOffset` / `error`。顶层 `pending: 0` 不保证所有文件范围均读完；按回执续读，保留错误与覆盖信息。
 
