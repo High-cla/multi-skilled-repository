@@ -3,17 +3,17 @@ name: cli-first-decision
 description: "多步骤任务的工具选择、CLI 与 MCP 编排、官方文档检索、Agent Skill 发现/验证、批量处理、代码搜索、调用链分析、API 调试、并行执行和安全写入。触发词：CLI 优先、gh、GitHub、Context7、ctx7、官方文档、skills、SKILL.md、工具选型、并行、批量操作、代码搜索、影响面、任务委派。"
 metadata:
   author: High-cla
-  version: "3.11"
+  version: "3.12"
 ---
 
-# CLI-First Decision 3.11
+# CLI-First Decision 3.12
 
 ## 1. 目标与原则
 
 目标：以最少的工具往返、最短的关键路径和最低的上下文/资源成本，可靠地完成用户目标；从零开始时先确定有证据支撑的最优适配架构，具体实现默认以运行速度和峰值内存优先。
 
 - 先判断任务，再选择工具；不为使用 CLI 而使用 CLI。
-- DSH 会话已注册 dsh-ops 时，原生文件/搜索/替换与 Bash 能力优先；FastCtx 仅作能力缺失时的第二选择。CLI 管道用于有明确组合收益的任务，不覆盖原生工具的权限边界。
+- 普通本地文件、搜索、替换和 shell 操作按 **dsh-ops → FastCtx → CLI** 分层：先核验当前 DSH scope/preset 已发布的 dsh-ops 能力；仅能力缺失/未发布或非 DSH 时检查 FastCtx；FastCtx 也不可用或不适配时才检查 CLI。任何权限、凭据围栏、审批或沙箱拒绝都不是降级条件。
 - 结构匹配优先 ast-grep；符号关系优先 codebase-memory。
 - 先复用项目原生 API，再考虑额外 wrapper。
 - 无依赖操作同轮并行；可管道合并的操作优先合并。
@@ -55,15 +55,15 @@ metadata:
 |---|---|
 | 单个已知文件读取 | DSH `ops_inspect_local_file`；缺失时 FastCtx `inspect_local_file` |
 | 多个已知文件读取 | DSH `ops_read_files` 批量读取；缺失时 FastCtx `inspect_local_file(files=[...])` |
-| 文件名查找 | DSH `ops_glob`；缺失时 FastCtx `glob` / CLI `fd` |
-| 普通文本搜索 | DSH `ops_grep`；缺失时 FastCtx `grep` / CLI `rg` |
+| 文件名查找 | DSH `ops_glob` → FastCtx `glob` → CLI `fd` |
+| 普通文本搜索 | DSH `ops_grep` → FastCtx `grep` → CLI `rg` |
 | 语法/代码结构搜索 | ast-grep（sg CLI） |
 | 符号、引用、调用链、影响面 | codebase-memory |
-| 机械式跨文件替换 | DSH `ops_replace`（字面文本）；缺失时 FastCtx `replace` / 经验证的 `sd` |
+| 机械式跨文件替换 | DSH `ops_replace` → FastCtx `replace` → CLI `sd`（按字面/正则语义选择） |
 | 语义重写/少量局部编辑 | 宿主 edit/write；DSH `ops_edit_file` 按需 |
 | JSON/YAML 处理 | jq / yq |
 | HTTP 调试 | curl / git-curl |
-| 长时间命令 | DSH `ops_bash` + 宿主 jobs；不可用时 FastCtx `run_background` |
+| 长时间命令 | DSH `ops_bash` + 宿主 jobs → FastCtx `run_background` → CLI/受控进程管理（仅前两层不可用且授权时） |
 | 独立复杂调研/审查 | 评估收益后并行委派 |
 
 ### Step 2：检查工具真实可用性
@@ -95,11 +95,12 @@ metadata:
 依次判断：
 
 1. 项目是否已有原生 API/脚本可直接完成？
-2. 当前 DSH 会话是否有 dsh-ops 对应能力（先核对 preset、工具表与 schema）？若没有，再检查 FastCtx。
-3. 是否可以通过一条 CLI 管道完成？
-4. 问题是否要求 AST 或符号关系？
-5. 是否存在真实独立且值得委派的子任务？
-6. 是否能由一个内置工具调用直接完成？
+2. 当前 DSH 会话是否有 dsh-ops 对应能力（核对 preset、agent scope、注册表、schema 与权限）？
+3. 若仅能力缺失，再检查 FastCtx 的真实版本和工具 schema；FastCtx 不可用/不适配时才检查 CLI。权限拒绝立即停止，不能进入下一层。
+4. 是否可以通过一条 CLI 管道完成？
+5. 问题是否要求 AST 或符号关系？
+6. 是否存在真实独立且值得委派的子任务？
+7. 是否能由一个内置工具调用直接完成？
 
 路由优先级是任务相关的，不是全局固定排名。不得为了“CLI-first”增加不必要的 CLI 往返。
 
@@ -136,8 +137,9 @@ metadata:
 
 - **Standard / Cordis**：通常常驻发布 `ops_inspect_local_file`、`ops_glob`、`ops_grep`；`ops_read_files`、`ops_result` 等高级能力按需发现。只使用当前工具表实际可见的入口。
 - **Minimal**：没有常驻文件工具基线；先用该会话提供的动态发现入口，再激活所需工具，不要假设 Standard/Cordis 工具已注册。
-- **PTC / OPS-PTC**：模型侧入口是 `run_code`，不是将所有 `ops_*` 当作顶层工具直接调用。读取当前 `tools:sdk` 和 runtime language；需要高级 API 时，在 `run_code` 中调用 `tools.ops_load_sdk({ tools: ['grep', 'read_files'] })`，每次选择 1–5 个准确 API 名称。检查加载 Outcome；`data.nextTurn: true` 表示 API 在下一次模型请求中发布，当前冻结的 SDK 快照不能立即调用新 API。加载器只加载 SDK，不执行文件操作、不授予权限。
-- **非 DSH 或 dsh-ops 未安装/未发布所需能力**：才将 FastCtx MCP 作为本地文件与 Bash 的第二选择。
+- **PTC / OPS-PTC**：模型侧入口是 `run_code`，不是将所有 `ops_*` 当作顶层工具直接调用。默认 on-demand 面仅常驻 `ops_inspect_local_file` 与 `ops_load_sdk`；高级 API 先进入 `pending`，在 `step/end` 提交后才进入当前 agent scope 的 `selected`，只能在下一轮 `run_code` 使用。新 agent/preset/scope attach 会重建选择；detach 会清空并撤销；system-prompt/presentation revision 变化会撤回旧 admission。`alwaysLoaded` 必须是 `allowedTools` 子集。错误需区分 `not a function`、`SDK_NOT_LOADED` 与 `POLICY_DENIED`。详细契约和程序硬约束见 [PTC-EXECUTION.md](references/PTC-EXECUTION.md)。
+- **FastCtx 第二层**：仅当前 dsh-ops 未安装、未发布该项能力、动态发现/SDK 加载确实不可用，或环境非 DSH 时选择；权限/沙箱拒绝不能进入此层。
+- **CLI 第三层**：仅 FastCtx 工具不可用、参数/数据形态不适配或该任务必须使用 CLI 特性时选择。先检查 binary、版本、help、工作目录与权限；CLI 不是权限升级通道。
 
 ### Native 文件工具规则
 
@@ -169,9 +171,11 @@ metadata:
 
 FastCtx MCP server 继承自身宿主进程权限，并非 DSH sandbox 的等价子进程。**不得在 dsh-ops 因权限、凭据围栏或沙箱策略拒绝某项操作后，改用 FastCtx 对同一受保护目标执行，以此绕过拒绝。** 只在能力缺失而非授权被拒绝时降级。版本差异见 [AUTHORITATIVE-SOURCES.md](references/AUTHORITATIVE-SOURCES.md)。
 
-## 5. CLI 选择矩阵
+## 5. CLI 第三层：命令组合与专用工具
 
-在 DSH 会话优先通过已注册的 `ops_bash` 执行 Bash；只有该工具缺失或当前环境不是 DSH 时，才使用 FastCtx `run`。任何命令都先核对实际二进制、版本、help 和权限。
+普通本地文件/shell 操作严格按 **dsh-ops → FastCtx → CLI** 递进：DSH 原生能力缺失时才看 FastCtx；FastCtx 不可用或不适配才看 CLI。若 dsh-ops 因权限、凭据围栏、审批或 OS sandbox 拒绝，则停止，不得改用 FastCtx 或 CLI 对同一目标重试。AST/符号分析等专用工具属于任务语义路由，不是用于绕过权限的 fallback。
+
+进入 CLI 前检查实际 binary、版本、help、工作目录、输入/输出语义和权限；优先单条可审计管道，避免不必要的 shell 字符串拼接。
 
 | 任务 | 首选 | 说明 |
 |---|---|---|
@@ -378,6 +382,26 @@ DSH 行为以当前工具 schema 和目标版本官方资料为准：[Agent Team
 - 远程写入必须验证最终远端状态。
 - 任何未运行的测试都不能报告为通过。
 
+### 两套写路径与整篇改写流水线
+
+**Harness 文件工具路径**：当当前 composition 挂载了 fs-observation-policy 时，tools.write 覆盖已有文件和 tools.edit 必须先由同一 Session 读取目标；读取版本变化后会以 FS_STALE_VERSION 拒绝。读取不存在的路径会记录 absence，供受保护的 create-only 写入使用；Session resume 后 observation 不持久，必须重新读取。
+
+**dsh-ops 文件 API 路径**：ops_write_file 覆盖时传 ops_stat/读取回执中的精确 SHA-256 expectedRevision；创建时必须使用字面量 "absent"。ops_edit_file 必须带读取或 stat 得到的 expectedRevision，过期时返回 revision conflict，不发布修改。ops_replace 使用自己的候选扫描/比较/原子发布流程，但没有调用方提供的 expectedRevision 参数；不要把它描述成与 write/edit 相同的 CAS 接口。
+
+两套保护不可互换：Harness 读前策略回答“本 Session 是否观察过目标及观察版本是否仍新鲜”；dsh-ops CAS 回答“调用者给出的精确 revision 是否仍匹配”。使用哪套 API，就遵循哪套活动契约；不要认为“读过就不用 revision”，也不要认为“带 revision 就自动满足另一套读前策略”。
+
+**整篇覆盖式改写**按顺序执行：
+
+1. 检查 git status、现有 diff 与目标文件；确认备份路径在允许范围内。先做保留元数据的备份（例如获准环境中的 cp -p 或等价受控复制）。
+2. 读取原文件 revision/stat；不要把备份动作本身当作 CAS。
+3. 以有界分页重建全文，逐页检查状态、complete、nextOffset、行号和截断标记；未完成或缺页时禁止开始重写。
+4. 在内存中变换；先断言输入锚点唯一、预期标题/表格/代码围栏存在，再生成新全文。
+5. 使用该写路径要求的 revision/CAS 提交。单次请求大小、跨文件原子性和备份要求以当前工具 schema 为准；超出单次 payload 上限时先设计安全分块/暂存，不得把多次写入伪装成事务。
+6. 回读新文件并作双向差异核算：removed = before − after、added = after − before（应按行/块多重集计数，而非普通 set，以保留重复项）。把所有新增和丢失项逐条归入“预期变化”或“意外变化”；后者必须为 0。
+7. 核验新 revision、工作区 diff 和备份可恢复性。出现冲突时重新读取、重新计算变换，不得对旧 revision 盲目重试。
+
+**文档格式也是内容**。Markdown/GFM 最少增加可数断言：标题层级/数量符合目标；代码围栏计数为偶数且语言 fence 配对；表格每行列数符合表头；表格单元格内的裸 | 必须转义（如 (mjs\|cjs\|js)）；嵌套代码示例使用不同长度的围栏（外层可用 ~~~~），避免内外 fence 自毁。断言必须对实际改动范围运行，不以“肉眼看起来正常”代替。
+
 ## 13. 验证闭环
 
 开始前先把用户目标转成可观察的成功条件；多阶段任务将每一步写成“执行步骤 → 验证证据”，不要只罗列动作。
@@ -391,13 +415,27 @@ DSH 行为以当前工具 schema 和目标版本官方资料为准：[Agent Team
 4. **证据**：报告编译期 RED（如适用）、行为 RED、GREEN 结果及回归结果；与目标符号无关的编译/导入错误仍是无效 RED，不得作为 test-first 证据。未实际观察到的结果不得宣称通过。
 纯文档/格式调整、无可观察行为变化的配置整理，或确实没有可执行测试路径时，不伪造 RED；说明原因并采用最接近的可验证替代（静态检查、配置解析、最小复现或人工验收）。存在可行测试路径时仍执行上述门禁。
 
+### 搜索/读取结果的三态判读
+
+把工具结果分为三态，不允许把“有返回值”或“零条展示结果”直接写成“已搜完”：
+
+- **完整成功**：工具调用完成，且扫描、分页和逐文件读取均完整；此时才可根据准确总数断言命中/零命中。
+- **部分覆盖**：出现 RESULT_PARTIAL、status: partial、scanComplete: false、截断/gap/skip reason、未完成分页或逐文件 error。报告已观察到的下界与缺口，缩小路径/类型范围或按 continuation 续读。
+- **完整无命中**：仅当扫描与分页完整、总命中数明确为 0、且没有跳过/错误候选时成立。若没有 matchedTotal、只有 matchedObserved，或 skipReasons 非空，不得宣称“没有”。
+
+搜索时核对 scanComplete、pageComplete、matchedTotal、matchedObserved、truncatedBy、skipReasons；读取时还要逐文件检查 complete、nextOffset、error。Windows DSH 中 ops_glob 的路径按会话 cwd 解析；不要把盘符根路径（例如 C:/）当作工作区相对搜索根，先确认 cwd，再从窄的相对路径开始。分页时保持查询参数不变。
+
+### 格式/文档变更的可数断言
+
+除一般结构检查外，Markdown 必须核验：标题层级连续或符合原文约定、代码 fence 数为偶数、表格行列数稳定、单元格中的裸管道符已转义、嵌套代码围栏不会提前闭合。把目标值写成实际断言（例如标题总数、四列表格行数、围栏计数），并在验证记录中给出通过/失败数。
+
 按风险选择验证深度：
 
 1. 范围：修改文件与命中数量正确。
 2. 内容：diff 与需求一致，无意外改动。
 3. 结构：AST/格式/类型检查通过。
 4. 行为：相关单元测试或集成测试通过。
-5. 系统：必要时运行构建或端到端检查。
+5. 系统：必要时运行构建或端到端检查.
 
 失败时：
 
@@ -414,7 +452,14 @@ DSH 行为以当前工具 schema 和目标版本官方资料为准：[Agent Team
 - 已知文件仍全文扫描整个仓库。
 - 多文件读取被拆成多次单文件调用。
 - 当前 DSH 会话的 dsh-ops 文件工具已发布，却改用 shell/其他 MCP 做等价文件读取。
-- dsh-ops 因权限或沙箱拒绝后，改用 FastCtx 绕过同一拒绝。
+- dsh-ops 因权限、凭据围栏、审批或沙箱拒绝后，改用 FastCtx/CLI 绕过同一拒绝。
+- dsh-ops 能力缺失时跳过 FastCtx，直接假设 CLI 是第二选择；或把权限拒绝误判成能力缺失。
+- 把 PTC 的 load_sdk 与新 API 使用写在同一个 run_code 程序/同一冻结 SDK snapshot 中。
+- 在 agent/preset/scope 重挂后盲信此前 selected 的 SDK；或在 system-prompt/presentation revision 变化后复用旧 admission。
+- 把 not a function、SDK_NOT_LOADED 与 POLICY_DENIED 混为一类，反复加载或换工具重试。
+- 用 undefined、函数、循环对象等非 lossless JSON 字段作为 PTC 程序返回值。
+- 覆写 Harness generated 文件而不检查生成头、Provenance 和同步脚本。
+- 将 read-before-write 策略与 expectedRevision CAS 当作同一项保护。
 - AST 结构改写使用宽泛正则。
 - 用全文搜索代替调用链/影响面分析。
 - 未检查工具 schema 就调用想象中的工具。
@@ -438,7 +483,8 @@ DSH 行为以当前工具 schema 和目标版本官方资料为准：[Agent Team
 | 当前文档检索、GitHub 操作或 Agent Skill 发现 | 按任务选 connector/CLI 和官方来源；确认版本、权限与数据边界；第三方技能先审阅来源、脚本和外部调用。 | [ONLINE-RESEARCH-AND-SKILLS.md](references/ONLINE-RESEARCH-AND-SKILLS.md) |
 | 功能实现、Bug 修复、重构和代码审查 | 先理解现有实现并明确契约/验收条件；外部边界校验、错误与资源处理明确；性能优化先定 workload、基线和热点。 | [PROGRAMMING-RULES.md](references/PROGRAMMING-RULES.md) |
 | 简单性、兼容性、抽象、可靠性或性能原则冲突 | 不按原则名称机械套用；先守硬约束，再按目标、调用方可观察行为、风险和测量证据权衡总成本。 | [ENGINEERING-PRINCIPLES.md](references/ENGINEERING-PRINCIPLES.md) |
-| 确认当前会话启用 PTC，且任务需要多步编排 | 多步依赖、批量扇出或程序内聚合有净收益时才用；runtime/SDK 以当前注入定义为准，单步调用不强制套 PTC。 | [PTC-EXECUTION.md](references/PTC-EXECUTION.md) |
+| 确认当前会话启用 PTC，且任务需要多步编排 | 多步依赖、批量扇出或程序内聚合有净收益时才用；加载/选择有跨 step 生命周期，写入必须遵守具体 CAS 契约。 | [PTC-EXECUTION.md](references/PTC-EXECUTION.md) |
+| 修改 DSH profile/preset、bundle overlay 或 generated 配置 | 先识别源文件与生成产物；核对 bundle/patch/preset/agent scope 的覆盖顺序及整段 config 替换语义；弃用插件按官方迁移文档替换。 | [GENERATED-CONFIG-AND-LAYERS.md](references/GENERATED-CONFIG-AND-LAYERS.md) |
 | 任务路由仍不明确，或首选工具不可用 | 查工具映射和降级路径；它是补充索引，不替代本技能六步流程，也不要求每次都读取。 | [REFERENCE.md](references/REFERENCE.md) |
 
 执行底线：正确性、安全、数据完整性和已有 API 契约是硬约束；先理解 workload、复杂度和理论下界，再用真实基准、profile、分配与峰值内存数据优化。大数据优先流式、分块和有界队列。绿地项目先调研当前官方文档、比较至少两个可行架构并记录 ADR；既有项目先检查现状和基线。工程原则是决策启发式，不是机械打勾项；细则只在当前任务需要时读取。
@@ -463,7 +509,7 @@ DSH 行为以当前工具 schema 和目标版本官方资料为准：[Agent Team
 [ ] 绿地项目已完成架构先行、官方网络文档调研和候选方案比较
 [ ] 已选择并遵循对应 CLI / 编程 / 工程参考规范
 [ ] dsh-ops / FastCtx / CLI 的关键行为已按上游仓库、匹配版本文档和当前 schema 核验
-[ ] DSH 中优先使用当前已发布的 dsh-ops 原生工具；仅能力缺失时 FastCtx 作为第二选择
+[ ] 本地文件/shell 路径严格按 dsh-ops → FastCtx → CLI；仅能力缺失/不可用时递进，权限拒绝立即停止
 [ ] 结构搜索使用 ast-grep
 [ ] 符号/调用链使用 codebase-memory
 [ ] 当前 API/CLI 文档已按 lockfile 版本经 Context7 定位，并回到官方原文核验关键事实
@@ -479,7 +525,10 @@ DSH 行为以当前工具 schema 和目标版本官方资料为准：[Agent Team
 [ ] 多阶段计划中的每个步骤都有对应的验证证据
 [ ] 长任务使用后台任务机制，且已核验 job 终态/退出结果
 [ ] PTC 并发仅用于明确 concurrency-safe 的当前参数，且遵守运行时上限
+[ ] PTC load_sdk 与 API 使用跨两个 model step；scope/preset 重建后重新核对当前 tools:sdk 和权限
+[ ] PTC 返回值是无损 JSON；分页结果有 complete/nextOffset 证据；大输出有界或分页
 [ ] PTC 中间结果已裁剪，未把无关大 payload 带回上下文
+[ ] 修改 generated 配置前已追溯 source、generator、provenance 和层级遮蔽
 [ ] 异常、Partial 和退出码已处理
 [ ] 绿地项目已记录架构 ADR，必要时提供 C4 Context/Container 图
 [ ] 性能敏感代码已分析时间/空间复杂度与理论下界
