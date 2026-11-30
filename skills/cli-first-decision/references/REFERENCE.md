@@ -77,7 +77,7 @@ sg --pattern 'console.log($A)' --lang ts src
 
 ### 机械替换
 
-优先 FastCtx replace 的 dry-run。使用 sd 时先检查本机版本帮助和预览能力；纯文本替换不得用于依赖语法结构的代码改写。
+DSH 中优先用 `ops_replace`，其 pattern 是字面文本并应先执行 `dryRun`；只有 dsh-ops 未发布该能力或非 DSH 环境才用 FastCtx `replace`。使用 `sd` 时先检查本机版本帮助和预览能力；纯文本替换不得用于依赖语法结构的代码改写。
 
 ## 5. ast-grep 规则调试
 
@@ -103,7 +103,7 @@ codebase-memory 定位符号
         |
 生成待核验的文件和符号清单
         |
-FastCtx grep / rg / sg 核查当前源码
+DSH `ops_grep` / rg / sg 核查当前源码；非 DSH 或 dsh-ops 能力未发布时再用 FastCtx `grep`
         |
 检查测试、配置和动态调用
         |
@@ -130,14 +130,17 @@ FastCtx grep / rg / sg 核查当前源码
 
 | 首选不可用 | 降级顺序 |
 |---|---|
-| FastCtx 文件读取 | 当前已注册的内置 Read；再考虑可用 CLI |
-| FastCtx grep | rg；再用已注册 grep |
-| FastCtx replace | sd（先预览）；语义修改用 edit/write |
+| dsh-ops 文件读取/多文件读取 | Standard/Cordis 先检查动态发现；Minimal 使用动态 discovery；PTC 检查 `ops_load_sdk`。仍未发布所需能力或非 DSH 环境才用 FastCtx `inspect_local_file` |
+| dsh-ops 文件搜索/查找 | 检查当前 preset 是否发布或可动态加载 `ops_grep` / `ops_glob`；缺失时 FastCtx `grep` / `glob`，再考虑 `rg` / `fd` |
+| dsh-ops 批量替换 | 缺失该能力时 FastCtx `replace`（先 dry-run），再考虑 `sd`；语义修改用 edit/write |
+| FastCtx 工具 | 已安装等价 CLI 或已注册的内置工具；先确认数据语义、权限与输出边界 |
 | ast-grep | 仅在确属纯文本时用 rg；结构规则不可用则说明阻塞 |
 | codebase-memory | rg + sg + 源码跟踪；结论标记为人工交叉分析 |
 | Context7 | 官方文档、官方仓库、锁定版本对应文档 |
 | GitHub 插件 | 本地 git clone；公开只读用 Web/curl；远程写入需认证通道 |
 | MCP 工具 | 仅对已 bake 工具尝试 mcp2cli；否则使用等价工具或报告阻塞 |
+
+权限、凭据围栏或 sandbox 拒绝不属于“工具不可用”；不得换 FastCtx、shell 或其他 MCP 绕过同一拒绝。
 
 ## 9. DSH PTC：run_code 与自动生成的 tools:sdk
 
