@@ -816,8 +816,8 @@
         "Use ops_glob and ops_grep includeHidden:true to include dot-prefixed directories; includeHidden defaults to false",
         "State that includeHidden forces live traversal instead of the hidden-directory-pruned index and changing it mid-pagination invalidates the old continuation with SEARCH_STALE",
         "Even with includeHidden, keep node_modules, target, .venv, .git, and .dsh-ops internals excluded; do not follow symlinks, junctions, or reparse points",
-        "Use ops_bash with an explicit timeout greater than its 120-second default and no greater than 600 seconds, or use run_in_background only when the active schema and host jobs service support it",
-        "Do not apply the DSH ops_bash timeout contract to FastCtx; FastCtx v0.2.6 run has a 120-second default and a 240-second maximum"
+        "Use the actual ops_bash timeoutMs argument in milliseconds only when present in the active schema; its default is 120000ms and its maximum must be taken from the installed version's schema/source",
+        "Do not assume run_in_background is a valid ops_bash argument; use it only if the active schema exposes it and the host jobs service is available"
       ]
     }
   ]
