@@ -143,14 +143,14 @@ metadata:
 
 - 文件路径按 DSH 会话 cwd 解析；不要把 `workspace`、`cwd`、`file_path` 等非 schema 别名传给工具。
 - `ops_glob.pattern` 是数组，`ops_grep.pattern` 是正则字符串，`ops_replace.pattern` 是字面字符串；三者不可混用。
-- Native glob/grep 不遍历符号链接、junction、重解析点、隐藏文件和 `.git`；必须考虑搜索覆盖范围，不能把排除项误报为“无匹配”。
+- Native `ops_glob` / `ops_grep` 默认不遍历点前缀目录；需要搜索 `.github`、`.vscode` 等隐藏目录时显式传 `includeHidden: true`。该开关仍不会包含 `node_modules`、`target`、`.venv`、`.git`，也不跟随 symlink、junction 或 reparse point；`.dsh-ops` 内务内容始终不可见。分页中途切换该开关会使旧 continuation 失效。
 - `ops_read_files` 保留逐文件状态、分页和覆盖信息；同时检查顶层 `complete`、`pending` 与各文件 `complete` / `nextOffset`，不能只看是否返回结果。
 - 固定文件工具受 DSH 凭据围栏和当前作用域权限控制；read-only 会拒绝 `ops_replace`，包括 dry-run。写入遵循 CAS/revision 与原子发布边界；修改前后检查 revision、diff 和实际命中数。
 
 ### Shell 与任务规则
 
 - `ops_bash` 是 DSH 场景下首选 Bash 入口；Windows 原生 PowerShell 操作用宿主选择的 `pwsh`，不要混写 Bash 和 PowerShell 语法。
-- `ops_bash` 默认超时为 120 秒、上限 600 秒；只有当前 schema 提供 `run_in_background: true` 且宿主 jobs 服务可用时才后台化，再用宿主 `job_output` / `job_kill`。没有 jobs 服务时不得臆造后台能力。
+- `ops_bash` 默认超时为 120 秒、上限 600 秒；预计耗时超过默认值时，按当前 schema 显式设置合适的 `timeout`（不超过 600 秒），或仅在 schema 提供 `run_in_background: true` 且宿主 jobs 服务可用时后台化，再用宿主 `job_output` / `job_kill`。没有 jobs 服务时不得臆造后台能力。
 - 检查 `foreground`、`background` 或 `promoted` 状态、退出码、stdout/stderr 和 `failure`。非幂等命令启动后若副作用未知，先查状态再决定是否重试。
 - `ops_bash` / `run_code` 受 DSH OS sandbox；失败时绝不能裸执行或切换到权限更宽的执行器。
 
@@ -178,7 +178,7 @@ FastCtx MCP server 继承自身宿主进程权限，并非 DSH sandbox 的等价
 | 文件查找 | fd | 优于递归 find |
 | 文本搜索 | rg | 优于逐文件读取或普通 grep |
 | 结构搜索/改写 | sg（ast-grep） | 语法结构匹配，不用正则冒充 AST |
-| 批量文本替换 | sd | 仅适用于纯文本且不依赖语法结构 |
+| 批量文本替换 | DSH `ops_replace`（字面文本） | 非 DSH 或未发布该能力时才考虑 FastCtx `replace` / `sd`；先 dry-run |
 | 批量文件操作 | DSH `ops_replace`（字面文本）/ `ops_batch`（受限文件操作）；FastCtx `replace` 作第二选择 | 按各自 schema、dry-run、CAS 和权限语义执行 |
 | JSON | jq | 查询、过滤、聚合 |
 | YAML/XML | yq | 使用已安装版本的正确输入格式参数 |
