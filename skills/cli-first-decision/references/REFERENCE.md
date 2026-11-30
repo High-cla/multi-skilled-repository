@@ -146,7 +146,11 @@ DSH `ops_grep` / rg / sg 核查当前源码；非 DSH 或 dsh-ops 能力未发�
 
 PTC 的权威定义来自 DSH 当前安装版本及当前会话注入的 `tools:sdk`；版本依据见 [AUTHORITATIVE-SOURCES.md](AUTHORITATIVE-SOURCES.md)。运行入口、SDK schema、并发调度、结果与上下文处理、错误取消和副作用边界统一维护在 [PTC-EXECUTION.md](PTC-EXECUTION.md)。本文件仅保留工具路由与快速参考，避免重复定义 PTC 运行时语义。
 
-## 10. 验收记录
+## 10. 声明式配置与生成文件边界
+
+涉及 DSH profile、bundle、preset plugin、isolate scope、generated patch 或弃用 executor 时，加载 [GENERATED-CONFIG-AND-LAYERS.md](GENERATED-CONFIG-AND-LAYERS.md)，先确定 source、覆盖顺序、scope shadowing 与迁移等价性；不要手改生成产物或假设 patch 是 deep merge。
+
+## 11. 验收记录
 
 一次任务至少记录：
 
