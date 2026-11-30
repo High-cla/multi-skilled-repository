@@ -2,7 +2,7 @@
 
 权威来源与版本策略见 [AUTHORITATIVE-SOURCES.md](AUTHORITATIVE-SOURCES.md)。第三方库/框架文档在 Context7 可用时先 resolve library ID，再 query_docs，并以官方手册和当前版本进行二次核验。
 
-本文件记录 DSH + dsh-ops + FastCtx 环境中的命令行路由。DSH 会话已发布 dsh-ops 能力时优先走 Native/PTC 工具；FastCtx 仅在能力缺失或非 DSH 环境时作为第二选择；CLI 是组合、过滤、转换和批处理执行层。不要把工具清单误解为所有机器都必然安装了全部二进制：优先使用已配置工具，只有遇到缺失或参数不确定时才做轻量能力检查。
+本文件记录 DSH + dsh-ops + FastCtx + CLI 的三级命令路由：**dsh-ops → FastCtx → CLI**。当前 scope 已发布 dsh-ops 能力时优先 Native/PTC；仅能力缺失/未发布或非 DSH 时进入 FastCtx；FastCtx 也不可用或不适配时才进入 CLI。CLI 用于组合、过滤、转换和批处理；任何权限、凭据围栏、审批或沙箱拒绝都不允许通过后续层重试。不要把工具清单误解为所有机器都必然安装了全部二进制：优先使用已配置工具，只有遇到缺失或参数不确定时才做轻量能力检查。
 
 ## 1. 工具链路由总表
 
@@ -11,7 +11,8 @@
 | 本地文件读写、搜索、替换 | DSH dsh-ops Native/PTC | `ops_inspect_local_file`、`ops_glob`、`ops_grep`、按需 `ops_read_files` / `ops_replace` | 先核对当前 preset 与 schema；不因权限拒绝换工具 |
 | Bash 命令 | DSH dsh-ops | `ops_bash` | 短命令用 `command`，长脚本用 `script_path`；服从 DSH sandbox |
 | 后台命令 | DSH `ops_bash` + 宿主 jobs | `run_in_background`、`job_output`、`job_kill`（按当前 schema） | 只有 jobs 服务可用时才后台化 |
-| FastCtx 第二选择 | FastCtx MCP | `inspect_local_file`、`grep`、`glob`、`replace`、`run`、job 工具 | 仅 dsh-ops 能力缺失或非 DSH 环境时使用 |
+| FastCtx 第二选择 | FastCtx MCP | `inspect_local_file`、`grep`、`glob`、`replace`、`run`、job 工具 | 仅 dsh-ops 能力缺失/未发布或非 DSH 时使用；不是权限拒绝的退路 |
+| CLI 第三层 | fd / rg / sd / jq / yq / curl / shell | 组合、过滤、转换与专用命令 | 仅 FastCtx 不可用/不适配，且 binary/schema/权限已核验时使用 |
 | 符号、调用链、架构、影响面 | codebase-memory MCP | `mcp__codebase_memory__*` | 先图谱定位，再检查源码 |
 | 结构搜索和结构改写 | ast-grep CLI | `sg` | 路径按 DSH 约定使用 `C:/...` |
 | 全文搜索 | ripgrep | `rg` / `rg-search` | 纯文本检索 |
