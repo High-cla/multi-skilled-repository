@@ -46,20 +46,67 @@
 
 **运行原则**：当前会话注入的 `tools:sdk` / tool schema > 安装版本对应的 DSH 官方文档与源码 > 本文摘要 > 模型记忆。开发预览版本可能存在 breaking changes；更新 DSH 后重新核验。
 
-## 3. FastCtx：本地仓库 MCP 与 Bash 工具
+## 3. T-Auto/dsh-ops：DSH 原生文件、Bash 与 PTC API
+
+### 上游项目与版本
+
+- [T-Auto/dsh-ops 官方仓库](https://github.com/T-Auto/dsh-ops) — DSH 原生工具插件；可用性由安装版本、preset、作用域和工具 schema 决定。
+- [使用指南](https://github.com/T-Auto/dsh-ops/blob/main/docs/使用指南.md) · [English usage](https://github.com/T-Auto/dsh-ops/blob/main/docs/usage.md) — 安装、preset、工具发布和 CLI 命令。
+- [组件参考](https://github.com/T-Auto/dsh-ops/blob/main/docs/组件参考.md) — Native/PTC 工具、参数、安全和结果契约。
+- [PTC SDK 按需加载](https://github.com/T-Auto/dsh-ops/blob/main/docs/PTC按需加载.md) · [English](https://github.com/T-Auto/dsh-ops/blob/main/docs/ptc-sdk-loading.md) — `ops_load_sdk` 选择、下一轮发布和权限边界。
+- [文件批量操作](https://github.com/T-Auto/dsh-ops/blob/main/docs/文件批量操作.md) · [English](https://github.com/T-Auto/dsh-ops/blob/main/docs/file-batching.md) — `ops_read_files`、revision、分页和部分结果。
+- [运维 CLI 源码](https://github.com/T-Auto/dsh-ops/blob/main/bin/dsh-ops.mjs) · [package.json](https://github.com/T-Auto/dsh-ops/blob/main/package.json) · [Changelog](https://github.com/T-Auto/dsh-ops/blob/main/docs/CHANGELOG.md)。
+
+本次读取的上游 `main` 中，package 版本标注为 `0.5.7`；这是仓库检出版本，不代表本机安装必然运行该版本。通过实际插件 manifest/package metadata 和会话 schema 确认部署版本。
+
+### 按 preset 发布工具
+
+| DSH preset | 文件/命令路由 |
+|---|---|
+| Standard / Cordis | 常驻 `ops_inspect_local_file`、`ops_glob`、`ops_grep`；`ops_read_files` / `ops_result` 等可按需发现 |
+| Minimal | 无常驻文件工具基线；通过动态 discovery 激活 Native 工具 |
+| PTC / OPS-PTC | 使用 `run_code` 和当前类型化 SDK；通过 `ops_load_sdk` 加载高级 API |
+
+### 工具和参数速查
+
+| 工具 | 作用与边界 |
+|---|---|
+| `ops_inspect_local_file` | 有界 UTF-8 文本行或 hex；目录交给 glob/grep |
+| `ops_read_files` | 一次读取 1–32 个文件范围；每个文件独立错误、状态与续读 |
+| `ops_glob` | glob 模式数组；`!pattern` 可排除 |
+| `ops_grep` | 单个 Rust regex；有界结果与分页；不是 AST |
+| `ops_replace` | 字面文本（非 regex）跨文件替换；先 dry-run；写入校验 revision/CAS |
+| `ops_edit_file` | 单文件 1–100 段原子编辑；需准确 `expectedRevision`；非跨文件事务 |
+| `ops_bash` | 通用 Bash；短命令 `command`，长脚本 `script_path`；受 DSH OS sandbox |
+| `ops_batch` | 经预检/审计/恢复的 copy、move、remove |
+| `ops_result` | 有界结果引用、分页和释放 |
+| `ops_load_sdk` | PTC-only；为下一轮请求加载 1–5 个 API，不执行文件操作 |
+
+- `ops_glob.pattern` 是字符串数组，`ops_grep.pattern` 是单一 regex 字符串，`ops_replace.pattern` 是字面字符串。
+- Native glob/grep 不遍历 symlink、junction、reparse point、隐藏文件和 `.git`；不要将其误判为“全仓库无匹配”。
+- 固定文件操作受凭据围栏及当前授权控制。read-only 会话拒绝替换（包括 dry-run）；写入使用 CAS/revision 与原子发布。Bash/`run_code` 受 OS sandbox，失败不得裸执行。
+- PTC 文件、batch、result API 的失败可能作为 Outcome 值返回；检查状态、错误码、覆盖信息和副作用状态。Bash 返回 foreground/background/promoted；副作用未知时不得自动重放。
+
+### PTC SDK 与长任务
+
+PTC 模型入口是 `run_code`。先读取当前 `tools:sdk`、`ctx.ptcRuntime.language` 与 schema；需要 API 时用 `tools.ops_load_sdk({ tools: ['grep', 'read_files'] })` 请求准确名称，一次 1–5 个。成功 Outcome 的 `data.nextTurn: true` 表示 API 在当前步骤提交后的下一轮模型请求发布；当前冻结 SDK 快照不能立即使用新 API。加载器不执行文件操作、不授予权限。除 `result` 的特定隐式加载例外外，API 仍受 allowedTools 和运行时权限约束。
+
+`ops_bash` 默认超时 120 秒、上限 600 秒。只有宿主 jobs 服务可用且当前 schema 提供 `run_in_background` 时才能后台化，再用宿主 `job_output` / `job_kill`。不要使用已移除的旧后台组件名称：`ops_run`、`ops_run_background`、`ops_job_output`、`ops_job_list`、`ops_job_kill`。
+
+## 4. FastCtx：本地仓库 MCP 与 Bash 工具
 
 ### 官方项目与版本
 
 - [FastCtx 官方仓库](https://github.com/yc-duan/fastctx)
 - [FastCtx v0.2.6 中文 README](https://github.com/yc-duan/fastctx/blob/v0.2.6/README.zh-CN.md) — 与该 release tag 配套的 MCP 工具文档。
-- [FastCtx README（main）](https://github.com/yc-duan/fastctx/blob/main/README.md) — 当前重构分支说明；截至 2026-11-03，main 指向尚未稳定发布的 v1.0.1 beta 重构，不是 v0.2.6 MCP server 的兼容说明。
+- [FastCtx README（main）](https://github.com/yc-duan/fastctx/blob/main/README.md) — 当前重构分支说明；截至 2026-11-30，main 指向尚未稳定发布的 v1.0.1 beta 重构，不是 v0.2.6 MCP server 的兼容说明。
 - [FastCtx Releases](https://github.com/yc-duan/fastctx/releases) — 区分正式 release 与 pre-release。
-- [FastCtx v0.2.6 Release](https://github.com/yc-duan/fastctx/releases/tag/v0.2.6) — 截至 2026-11-03 最新稳定正式发布版（2026-08-23）。
-- [FastCtx v1.0.1-beta.13 Release](https://github.com/yc-duan/fastctx/releases/tag/v1.0.1-beta.13) — 2026-10-31 发布的预览版；release 标记为 pre-release，README 明确说明新重构尚未正式发布。只有本机确实运行该 beta 时才按 beta 源码/帮助文档判断。
+- [FastCtx v0.2.6 Release](https://github.com/yc-duan/fastctx/releases/tag/v0.2.6) — 截至 2026-11-30 最新稳定正式发布版（2026-08-23）。
+- [FastCtx v1.0.1-beta.30 Release](https://github.com/yc-duan/fastctx/releases/tag/v1.0.1-beta.30) — 2026-11-29 发布的最新预览版；release 标记为 pre-release，README 明确说明新重构尚未正式发布。只有本机确实运行该 beta 时才按 beta 源码/帮助文档判断。
 - [v0.2.6 工具 schema 源码](https://github.com/yc-duan/fastctx/blob/v0.2.6/src/tool_schema.rs) · [glob](https://github.com/yc-duan/fastctx/blob/v0.2.6/src/glob_tool.rs) · [grep](https://github.com/yc-duan/fastctx/blob/v0.2.6/src/grep_tool.rs) · [replace](https://github.com/yc-duan/fastctx/blob/v0.2.6/src/edit/replace.rs)
 - [v0.2.6 批量读取](https://github.com/yc-duan/fastctx/blob/v0.2.6/src/read_tool/batch.rs) · [MCP server](https://github.com/yc-duan/fastctx/blob/v0.2.6/src/server.rs) · [Bash server](https://github.com/yc-duan/fastctx/blob/v0.2.6/src/shell_server.rs) · [完整源码树](https://github.com/yc-duan/fastctx/tree/v0.2.6)
 
-版本边界：截至 2026-11-03，正式稳定发布仍是 `v0.2.6`；GitHub 最新预览 `v1.0.1-beta.13` 是全新重构且标记为 pre-release。新 beta README 明确声明重构分支尚未正式发布，不能把 v1 beta 的 World/Hands 架构文档套作 v0.2.6 的 MCP 工具契约。当前已安装版本由 `fastctx --version` 和实际二进制来源决定。
+版本边界：截至 2026-11-30，正式稳定发布仍是 `v0.2.6`（2026-08-23）；GitHub 最新预览 `v1.0.1-beta.30` 于 2026-11-29 发布并标记为 pre-release。该 beta 是全新重构，不能把 v1 beta 的 World/Hands 架构文档套作 v0.2.6 MCP 工具契约。当前已安装版本由 `fastctx --version` 和实际二进制来源决定。
 
 当前文档核验时，v0.2.6 README 明确改变了 `glob` 的 ignore 行为：`glob` 默认只尊重普通 `.ignore`，不自动套用 `.gitignore`、`.git/info/exclude` 或 global Git ignore，也不自动隐藏 `.git`；需要排除的目录应显式传负 pattern。**不要把 main 分支文档无条件当作所有已安装版本的契约。**
 
@@ -92,7 +139,7 @@ FastCtx 官方 README 当前列出九个同级 MCP 工具：
 - `run` 在 Windows 使用 Git Bash；POSIX shell 写法仍要考虑 Git Bash/MSYS 路径参数转换。
 - 后台任务可跨 FastCtx server/session 留存；使用返回的 job id 查询状态，不能假设前台调用结束就终止后台进程。
 
-## 4. Context7 文档检索
+## 5. Context7 文档检索
 
 Context7 是库/框架文档检索索引，不是 CLI 运行依赖，也不能替代官方原始文档。
 
@@ -112,10 +159,11 @@ Context7 是可选的文档检索工具，**不是 DSH 本地运行时依赖，�
 - jq：`/jqlang/jq` — 官方 jq 手册/项目索引。
 - ripgrep：`/burntsushi/ripgrep` — 上游源码与指南。
 - GNU Bash：`/websites/gnu_software_bash_manual_html_node` — GNU Bash 手册索引。
+- FastCtx：`/yc-duan/fastctx` — Context7 中可检索的 FastCtx 文档索引；版本敏感行为仍以安装版本对应的官方 release/tag 和 schema 为准。
 
 Context7 检索到的 jq/ripgrep/Bash 行为须按目标版本复核：jq `--slurp` 会把所有输入聚合为数组；对 JSONL/多个顶层 JSON 值使用 `inputs` 时加 `-n`，例如 `jq -n 'inputs | select(.level == "error")' events.jsonl`，否则 jq 的隐式首个输入可能先被消费。单个超大 JSON 文档则评估 `--stream`，不要把 `inputs` 当作等价替代。ripgrep 默认读取 `.rgignore`、`.ignore`、`.gitignore` 过滤规则，忽略隐藏文件和二进制文件，默认不跟随 symlink；规则优先级以当前官方 GUIDE 和安装版本为准。Bash pipeline 默认状态是最后一条命令的状态，启用 `set -o pipefail` 后为最右侧失败命令的状态。实际行为仍应按本机版本复核。
 
-## 5. Shell、POSIX 与 Windows Git Bash
+## 6. Shell、POSIX 与 Windows Git Bash
 
 - [Microsoft `cmd` command reference](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/cmd) · [`echo`](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/echo) · [`set`](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/set) — CMD 参数、元字符、环境变量和括号/引号语义。
 - [GNU Bash Reference Manual](https://www.gnu.org/software/bash/manual/bash.html) — Bash 自身语法、扩展、参数展开、重定向和执行语义；Bash 不等于纯 POSIX `sh`。
@@ -131,7 +179,7 @@ Context7 检索到的 jq/ripgrep/Bash 行为须按目标版本复核：jq `--slu
 
 在 DSH/FastCtx 里写 Bash 时，需分别核对：调用端 shell、FastCtx 版本、Git Bash/MSYS 版本、目标 CLI 的原生/ MSYS 构建类型。路径转换行为不能只凭字符串外观推断。
 
-## 6. 命令行工具的官方手册/项目仓库
+## 7. 命令行工具的官方手册/项目仓库
 
 | 工具 | 权威文档 / 上游项目 | 使用时特别核验 |
 |---|---|---|
@@ -160,7 +208,7 @@ Context7 检索到的 jq/ripgrep/Bash 行为须按目标版本复核：jq `--slu
 - 不把某台机器上的行为写成其他 DSH/FastCtx 环境的普遍事实。
 - 未能追溯来源时，退回通用 POSIX/Git 工具并标注差异。
 
-## 7. 编程规则、性能分析与工程原则的原始依据
+## 8. 编程规则、性能分析与工程原则的原始依据
 
 这些原则大多是工程启发式，不是强制标准。链接用于查看原始作者/规范/工具的定义；项目仍需结合实际约束做判断。
 
@@ -176,7 +224,7 @@ Context7 检索到的 jq/ripgrep/Bash 行为须按目标版本复核：jq `--slu
 - [Python tracemalloc](https://docs.python.org/3/library/tracemalloc.html) — Python 分配跟踪；仅用于 Python runtime。
 - [C4 Model](https://c4model.com/)、[AWS ADR process](https://docs.aws.amazon.com/prescriptive-guidance/latest/architectural-decision-records/adr-process.html) — 架构图和决策记录；详见 [ARCHITECTURE-DESIGN.md](ARCHITECTURE-DESIGN.md)。
 
-## 8. GitHub CLI、Context7 CLI 与 Agent Skills
+## 9. GitHub CLI、Context7 CLI 与 Agent Skills
 
 ### GitHub CLI 与官方 Agent Skill
 
@@ -204,13 +252,14 @@ Context7 检索到的 jq/ripgrep/Bash 行为须按目标版本复核：jq `--slu
 
 Context7 是文档索引，不是官方真相来源；gh skill / ctx7 skills 的检索结果也不是安全审查。先定位官方来源，再读取原始 SKILL.md、引用文档和脚本；检查版本与许可证。gh skill 当前为 Preview，CLI 语法和可用性必须按本机版本确认。
 
-## 9. 最终核验清单
+## 10. 最终核验清单
 
 - [ ] 已确认机器/会话实际可见的工具名称和 schema。
 - [ ] 已确认 CLI binary/version/path，而不是只依据 PATH alias 名称。
 - [ ] 文档版本与已安装工具版本匹配。
 - [ ] DSH PTC 使用当前生成 SDK；未硬编码旧工具名、语言或并发上限。
-- [ ] FastCtx 版本与 README/release tag 对齐；尤其复核 glob/replace/shell 行为。
+- [ ] dsh-ops preset、Native/PTC 工具发布状态与当前 schema 已核验。
+- [ ] FastCtx 仅在 dsh-ops 能力缺失时作为第二选择；版本与 README/release tag 对齐，尤其复核 glob/replace/shell 行为。
 - [ ] 所有需要非交互执行的命令都在无 TTY 条件下验证。
 - [ ] 对性能/内存敏感路径用 profiler/benchmark 证据，而不是宣传数字或主观感觉。
 - [ ] GitHub CLI 认证 host/account、目标仓库和最小权限已核验，且未泄露 token。
