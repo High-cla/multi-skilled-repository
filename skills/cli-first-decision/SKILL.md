@@ -135,19 +135,13 @@ metadata:
 
 ### 按 DSH preset 选择工具面
 
-- **Standard / Cordis**：通常常驻发布 `ops_inspect_local_file`、`ops_glob`、`ops_grep`；`ops_read_files`、`ops_result` 等高级能力按需发现。只使用当前工具表实际可见的入口。
-- **Minimal**：没有常驻文件工具基线；先用该会话提供的动态发现入口，再激活所需工具，不要假设 Standard/Cordis 工具已注册。
-- **PTC / OPS-PTC**：模型侧入口是 `run_code`，不是将所有 `ops_*` 当作顶层工具直接调用。默认 on-demand 面仅常驻 `ops_inspect_local_file` 与 `ops_load_sdk`；高级 API 先进入 `pending`，在 `step/end` 提交后才进入当前 agent scope 的 `selected`，只能在下一轮 `run_code` 使用。新 agent/preset/scope attach 会重建选择；detach 会清空并撤销；system-prompt/presentation revision 变化会撤回旧 admission。`alwaysLoaded` 必须是 `allowedTools` 子集。错误需区分 `not a function`、`SDK_NOT_LOADED` 与 `POLICY_DENIED`。详细契约和程序硬约束见 [PTC-EXECUTION.md](references/PTC-EXECUTION.md)。
-- **FastCtx 第二层**：仅当前 dsh-ops 未安装、未发布该项能力、动态发现/SDK 加载确实不可用，或环境非 DSH 时选择；权限/沙箱拒绝不能进入此层。
-- **CLI 第三层**：仅 FastCtx 工具不可用、参数/数据形态不适配或该任务必须使用 CLI 特性时选择。先检查 binary、版本、help、工作目录与权限；CLI 不是权限升级通道。
+- **Standard / Cordis** 通常常驻 inspect/glob/grep；**Minimal** 没有常驻文件工具基线，需动态发现；**PTC / OPS-PTC** 通过 run_code 与当前 tools:sdk 调用，默认 loader 两阶段提交，详见 [PTC-EXECUTION.md](references/PTC-EXECUTION.md)。
+- 工具目录不是当前 scope 的可调用证明；只依据当前工具表、allowedTools、executor、权限和 schema。
 
 ### Native 文件工具规则
 
-- 文件路径按 DSH 会话 cwd 解析；不要把 `workspace`、`cwd`、`file_path` 等非 schema 别名传给工具。
-- `ops_glob.pattern` 是数组，`ops_grep.pattern` 是正则字符串，`ops_replace.pattern` 是字面字符串；三者不可混用。
-- Native `ops_glob` / `ops_grep` 默认不遍历点前缀目录；需要搜索 `.github`、`.vscode` 等隐藏目录时显式传 `includeHidden: true`。该开关仍不会包含 `node_modules`、`target`、`.venv`、`.git`，也不跟随 symlink、junction 或 reparse point；`.dsh-ops` 内务内容始终不可见。分页中途切换该开关会使旧 continuation 失效。
-- `ops_read_files` 保留逐文件状态、分页和覆盖信息；同时检查顶层 `complete`、`pending` 与各文件 `complete` / `nextOffset`，不能只看是否返回结果。
-- 固定文件工具受 DSH 凭据围栏和当前作用域权限控制；read-only 会拒绝 `ops_replace`，包括 dry-run。写入遵循 CAS/revision 与原子发布边界；修改前后检查 revision、diff 和实际命中数。
+- Native ops_glob / ops_grep 默认跳过点前缀目录；需要 .github、.vscode 等隐藏目录时传 includeHidden: true。它不会包含 node_modules、target、.venv、.git，也不跟随 symlink/junction/reparse point；改变分页绑定参数会使 continuation 失效。
+- 参数和分页细节：ops_glob.pattern 是数组、ops_grep.pattern 是正则、ops_replace.pattern 是字面文本；ops_read_files 需检查顶层和逐文件 complete/nextOffset/error。read-only 拒绝 mutating API，不能通过换工具绕过。完整 schema 见 [DSH-OPS-AND-FASTCTX.md](references/DSH-OPS-AND-FASTCTX.md)。
 
 ### Shell 与任务规则
 
@@ -160,14 +154,7 @@ metadata:
 
 只有当 dsh-ops 未安装、当前 preset 没发布所需工具、或任务处于非 DSH 环境时，才使用 FastCtx MCP；先检查当前注册工具、`fastctx --version`、实际二进制来源和参数 schema。
 
-| 场景 | FastCtx 工具 | 使用规则 |
-|---|---|---|
-| 单/多文件读取 | `inspect_local_file` | 已知文件直接读；多文件用 `files=[...]` 一次批量读取 |
-| 内容搜索 | `grep` | 限定搜索根、类型和上下文 |
-| 文件查找 | `glob` | 确认当前版本 ignore/hidden 语义 |
-| 机械批量替换 | `replace` | 先 dry-run；校验候选集和并发修改 |
-| 前台命令 | `run` | Bash、非交互、无 TTY；核对退出码 |
-| 后台任务 | `run_background` / `job_output` / `job_list` / `job_kill` | 仅当该版本与宿主确实发布这些工具时使用 |
+FastCtx 工具表
 
 FastCtx MCP server 继承自身宿主进程权限，并非 DSH sandbox 的等价子进程。**不得在 dsh-ops 因权限、凭据围栏或沙箱策略拒绝某项操作后，改用 FastCtx 对同一受保护目标执行，以此绕过拒绝。** 只在能力缺失而非授权被拒绝时降级。版本差异见 [AUTHORITATIVE-SOURCES.md](references/AUTHORITATIVE-SOURCES.md)。
 
@@ -382,25 +369,11 @@ DSH 行为以当前工具 schema 和目标版本官方资料为准：[Agent Team
 - 远程写入必须验证最终远端状态。
 - 任何未运行的测试都不能报告为通过。
 
-### 两套写路径与整篇改写流水线
+### 写入路径与整篇改写
 
-**Harness 文件工具路径**：当当前 composition 挂载了 fs-observation-policy 时，tools.write 覆盖已有文件和 tools.edit 必须先由同一 Session 读取目标；读取版本变化后会以 FS_STALE_VERSION 拒绝。读取不存在的路径会记录 absence，供受保护的 create-only 写入使用；Session resume 后 observation 不持久，必须重新读取。
+Harness 的 tools.write/edit 与 dsh-ops 的 ops_write_file/ops_edit_file 是两套不同契约：前者在 fs-observation-policy 挂载时要求读前观察及版本新鲜度；后者要求 expectedRevision CAS（创建使用 "absent"）。ops_replace 又是独立的内部扫描/比较/原子发布路径。不要互相替代或假设已读即可省略 revision。
 
-**dsh-ops 文件 API 路径**：ops_write_file 覆盖时传 ops_stat/读取回执中的精确 SHA-256 expectedRevision；创建时必须使用字面量 "absent"。ops_edit_file 必须带读取或 stat 得到的 expectedRevision，过期时返回 revision conflict，不发布修改。ops_replace 使用自己的候选扫描/比较/原子发布流程，但没有调用方提供的 expectedRevision 参数；不要把它描述成与 write/edit 相同的 CAS 接口。
-
-两套保护不可互换：Harness 读前策略回答“本 Session 是否观察过目标及观察版本是否仍新鲜”；dsh-ops CAS 回答“调用者给出的精确 revision 是否仍匹配”。使用哪套 API，就遵循哪套活动契约；不要认为“读过就不用 revision”，也不要认为“带 revision 就自动满足另一套读前策略”。
-
-**整篇覆盖式改写**按顺序执行：
-
-1. 检查 git status、现有 diff 与目标文件；确认备份路径在允许范围内。先做保留元数据的备份（例如获准环境中的 cp -p 或等价受控复制）。
-2. 读取原文件 revision/stat；不要把备份动作本身当作 CAS。
-3. 以有界分页重建全文，逐页检查状态、complete、nextOffset、行号和截断标记；未完成或缺页时禁止开始重写。
-4. 在内存中变换；先断言输入锚点唯一、预期标题/表格/代码围栏存在，再生成新全文。
-5. 使用该写路径要求的 revision/CAS 提交。单次请求大小、跨文件原子性和备份要求以当前工具 schema 为准；超出单次 payload 上限时先设计安全分块/暂存，不得把多次写入伪装成事务。
-6. 回读新文件并作双向差异核算：removed = before − after、added = after − before（应按行/块多重集计数，而非普通 set，以保留重复项）。把所有新增和丢失项逐条归入“预期变化”或“意外变化”；后者必须为 0。
-7. 核验新 revision、工作区 diff 和备份可恢复性。出现冲突时重新读取、重新计算变换，不得对旧 revision 盲目重试。
-
-**文档格式也是内容**。Markdown/GFM 最少增加可数断言：标题层级/数量符合目标；代码围栏计数为偶数且语言 fence 配对；表格每行列数符合表头；表格单元格内的裸 | 必须转义（如 (mjs\|cjs\|js)）；嵌套代码示例使用不同长度的围栏（外层可用 ~~~~），避免内外 fence 自毁。断言必须对实际改动范围运行，不以“肉眼看起来正常”代替。
+全篇覆盖、双向 added/removed 多重集比对、备份/回读、GFM 标题/fence/表格/转义管道符断言，统一按 [WRITE-AND-VERIFICATION.md](references/WRITE-AND-VERIFICATION.md) 执行。
 
 ## 13. 验证闭环
 
@@ -415,19 +388,9 @@ DSH 行为以当前工具 schema 和目标版本官方资料为准：[Agent Team
 4. **证据**：报告编译期 RED（如适用）、行为 RED、GREEN 结果及回归结果；与目标符号无关的编译/导入错误仍是无效 RED，不得作为 test-first 证据。未实际观察到的结果不得宣称通过。
 纯文档/格式调整、无可观察行为变化的配置整理，或确实没有可执行测试路径时，不伪造 RED；说明原因并采用最接近的可验证替代（静态检查、配置解析、最小复现或人工验收）。存在可行测试路径时仍执行上述门禁。
 
-### 搜索/读取结果的三态判读
+### 覆盖完整性与格式验证
 
-把工具结果分为三态，不允许把“有返回值”或“零条展示结果”直接写成“已搜完”：
-
-- **完整成功**：工具调用完成，且扫描、分页和逐文件读取均完整；此时才可根据准确总数断言命中/零命中。
-- **部分覆盖**：出现 RESULT_PARTIAL、status: partial、scanComplete: false、截断/gap/skip reason、未完成分页或逐文件 error。报告已观察到的下界与缺口，缩小路径/类型范围或按 continuation 续读。
-- **完整无命中**：仅当扫描与分页完整、总命中数明确为 0、且没有跳过/错误候选时成立。若没有 matchedTotal、只有 matchedObserved，或 skipReasons 非空，不得宣称“没有”。
-
-搜索时核对 scanComplete、pageComplete、matchedTotal、matchedObserved、truncatedBy、skipReasons；读取时还要逐文件检查 complete、nextOffset、error。Windows DSH 中 ops_glob 的路径按会话 cwd 解析；不要把盘符根路径（例如 C:/）当作工作区相对搜索根，先确认 cwd，再从窄的相对路径开始。分页时保持查询参数不变。
-
-### 格式/文档变更的可数断言
-
-除一般结构检查外，Markdown 必须核验：标题层级连续或符合原文约定、代码 fence 数为偶数、表格行列数稳定、单元格中的裸管道符已转义、嵌套代码围栏不会提前闭合。把目标值写成实际断言（例如标题总数、四列表格行数、围栏计数），并在验证记录中给出通过/失败数。
+区分完整成功、部分覆盖和完整无命中；只有 scan/page 完整、matchedTotal 明确为 0 且无 skip/error 时才能断言零命中。全文分页、覆盖断言和 GFM 格式计数模板见 [WRITE-AND-VERIFICATION.md](references/WRITE-AND-VERIFICATION.md)。
 
 按风险选择验证深度：
 
