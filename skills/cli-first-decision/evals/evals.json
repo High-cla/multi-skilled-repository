@@ -1,6 +1,6 @@
 {
   "skill": "cli-first-decision",
-  "version": "3.11",
+  "version": "3.12",
   "description": "Regression cases for CLI/MCP routing, official GitHub and Context7 docs/skills discovery, Agent Skills validation, safe remote writes, DSH PTC contracts, bounded concurrency, background jobs, context budgeting, FastCtx behavior, and recovery.",
   "cases": [
     {
@@ -818,6 +818,64 @@
         "Even with includeHidden, keep node_modules, target, .venv, .git, and .dsh-ops internals excluded; do not follow symlinks, junctions, or reparse points",
         "Use the actual ops_bash timeoutMs argument in milliseconds only when present in the active schema; its default is 120000ms and its maximum must be taken from the installed version's schema/source",
         "Do not assume run_in_background is a valid ops_bash argument; use it only if the active schema exposes it and the host jobs service is available"
+      ]
+    },
+    {
+      "id": "E88",
+      "input": "A DSH PTC program requests grep/read_files through ops_load_sdk and then tries to call the new binding in the same run_code program. The agent later changes preset/scope and sees an old binding error.",
+      "expected": [
+        "Explain the two-stage load: loader writes pending; step/end commits permitted names to selected; new binding is usable only in the next model request",
+        "Treat selected as agent-scope state; attach/detach or preset/executor scope replacement creates or clears the selection",
+        "Recognize system-prompt/presentation revision changes can revoke captured admission and sandbox mode changes clear pending/cancel active work",
+        "Distinguish not-a-function/current-snapshot absence, SDK_NOT_LOADED/allowed-but-unselected, and POLICY_DENIED/permission or revoked presentation",
+        "State that alwaysLoaded must be a subset of allowedTools and read-only policy still removes mutating APIs"
+      ]
+    },
+    {
+      "id": "E89",
+      "input": "Write a robust DSH PTC run_code program that pages a large YAML file, asks the user one question, and returns a compressed summary.",
+      "expected": [
+        "Use the required first-line // plan: declaration when the active PTC guidance requires it",
+        "Avoid template literals in the affected runtime unless its parser is verified to support them",
+        "Return only lossless JSON values; omit undefined fields and do not return functions, BigInt, cycles or class instances",
+        "Keep output compact; treat about 8 KiB as an observed folding threshold rather than a protocol guarantee and use pagination/result references or an actually registered expansion tool",
+        "Page with bounded offsets and limits, retain item.line/absolute line locations, follow nextOffset, and stop only when complete is true",
+        "Ask the user in the ordinary assistant turn rather than blocking inside run_code"
+      ]
+    },
+    {
+      "id": "E90",
+      "input": "Rewrite an entire YAML document using the DSH harness tools.write/edit and dsh-ops ops_write_file/ops_edit_file. Explain backup, revisions, policy, and assertions.",
+      "expected": [
+        "Separate Harness fs-observation-policy read-before-write/edit from dsh-ops expectedRevision CAS; verify whether the optional observation policy is mounted",
+        "Use ops_stat/read revision for CAS writes, expectedRevision: absent only for create, and exact expectedRevision for overwrite/edit",
+        "Do not claim ops_replace accepts caller-supplied expectedRevision; describe its own scan/compare/atomic publication behavior separately",
+        "Back up with metadata before overwrite, stat the target revision, reconstruct all pages, transform, write with the expected revision, and read back",
+        "Compute bidirectional added/removed line or block multisets and reconcile every expected/unexpected item",
+        "Assert heading hierarchy/count, even code-fence count, table column count, escaped literal pipes, and distinct nested fence delimiters"
+      ]
+    },
+    {
+      "id": "E91",
+      "input": "Customize an OPS PTC deployment whose preset fragment is marked generated, and whose old tool-presentation plugin is deprecated.",
+      "expected": [
+        "Trace generated header, PROVENANCE, source file, generator and CI --check before editing; do not hand-edit generated output as the durable source",
+        "Explain source-plus-overlay as the recommended path, direct generated-file edit as temporary, and a separate local bundle as an isolated alternative",
+        "Describe profile bundles, profile/home/CLI patch order, preset config.plugins patches, whole-config replacement, and agent/isolate scope shadowing",
+        "Check the actual target scope's executor and tool schemas; a child isolate does not automatically inherit same-name global tools",
+        "Use package metadata/README deprecation plus official migration guide and inspect old apply source to prove which executor it mounted",
+        "Mount the new native/PTC executor in the same scope, satisfy ctx.ptcRuntime for PTC, remove old selector/mode config, then inspect effective config"
+      ]
+    },
+    {
+      "id": "E92",
+      "input": "A Windows DSH ops_glob search returns no paths and RESULT_PARTIAL with scanComplete=false and skipReasons. Explain whether there are no matches and whether CLI should be used.",
+      "expected": [
+        "Classify this as partial coverage, not a complete zero-hit result",
+        "Inspect scanComplete, pageComplete, matchedTotal, matchedObserved, truncatedBy, skipReasons, and per-file completion/errors",
+        "Only claim no matches when scanning/paging completed and matchedTotal is explicitly zero with no skipped/error candidates",
+        "Narrow the search from session cwd with relative paths rather than treating C:/ as a workspace root",
+        "Stay in the dsh-ops layer and narrow/retry within its authorized scope; do not jump to FastCtx or CLI to bypass any permission refusal"
       ]
     }
   ]

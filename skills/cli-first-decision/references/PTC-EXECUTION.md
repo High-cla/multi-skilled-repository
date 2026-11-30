@@ -89,3 +89,74 @@ return outcomes.map((outcome, index) =>
 ## 7 运行时安全边界
 
 Node PTC provider 按所选模式执行 TypeScript；sandbox 能力由实际 provider/宿主策略决定。Python experimental provider 的执行与隔离边界也不能直接套用 Node 结论。不能仅凭 runtime 语言、VM/REPL context 或 worker 线程推断已具备 OS 级文件、网络或进程沙箱能力。通过当前 SDK 绑定调用工具，并遵守工具权限、审批和 sandbox 策略；不要通过程序直接访问 Node API 或子进程来绕过宿主工具边界。
+
+
+## 8. PTC 运行时契约：加载、提交与撤回
+
+PTC SDK 是带生命周期的工具呈现面，不是静态 import 表。以下针对 dsh-ops 当前公开的 on-demand loader 实现；执行时仍以当前 agent scope 的 tools:sdk、配置和安装版本源码为最终依据。
+
+### 两阶段加载
+
+1. 当前 run_code 调用 tools.ops_load_sdk({ tools: ['grep', 'read_files'] })，loader 只校验允许池/权限并把请求名写入该 Entry 的 pending，返回成功且通常带 nextTurn: true。
+2. 当前 step 提交（dsh-ops 生命周期观察 step/end）时，才把仍获准的 pending 名称合并进该 Entry 的 selected，再刷新注册与呈现。
+3. 当前 run_code 的 SDK/工具集在调用开始时已冻结；同一程序即使 await loader 成功，也不能立刻调用刚加载的 binding。必须结束本次程序，等下一次模型请求，再读取新注入 SDK 并调用。
+
+不要把“loader 返回 completed”理解成“当前 program 已可调用”。若当前 preset 是 loader-less/full disclosure 或动态加载关闭，须按实际发布面直接使用允许的绑定或报告无加载路径；不要臆造 loader 能恢复未发布能力。
+
+### scope 状态与许可撤回
+
+- pending、selected 都属于某个 agent 的 publication Entry，不是全局缓存。新 agent、preset 切换导致的 detach/attach、executor/scope 所有权变化或重建 Entry 后，新的 selected 从空集合开始。
+- detach 会清空 pending/selected、取消在途调用、撤销工具注册并释放文件 lease。不要跨 agent、子 agent、会话或 preset 复用旧选择。
+- 当前实现对 system-prompt/change 增加 presentation revision；旧 step 捕获的 admission 若遇到 revision 变化，会以 POLICY_DENIED 撤回而不执行。重新组装后按新 scope、新 schema 和当前权限再决策，不要对旧调用盲目重试。
+- sandbox/mode 变化会清空尚未提交的 pending 并取消活动调用；已显示的 schema 也不代表调用时权限仍在。每次调用仍受当前权限检查。
+
+### 错误语义必须分开
+
+| 信号 | 含义 | 正确动作 |
+|---|---|---|
+| tools.ops_name is not a function / binding 不存在 | 当前冻结 SDK snapshot 没有该 binding；可能是未加载或此 scope 根本没发布 | 重新检查当前 SDK 和 allowed pool；若确实可加载，单独调用 loader 并等下一轮；不要立刻换 shell |
+| SDK_NOT_LOADED | 名称在当前 scope 的 allowed/loadable pool 中，且权限允许，但本 step 尚未 selected | 使用 ops_load_sdk 请求准确原始名称，下一模型 step 再调用 |
+| POLICY_DENIED | 当前 sandbox/权限不允许、调用 scope 不匹配，或 presentation admission 已撤回 | 停止该操作；加载 API 不会授予权限，也不能换 FastCtx/CLI 绕过 |
+| EXECUTOR_UNAVAILABLE / worker unavailable | 当前 provider/runtime/executor 不可执行 | 检查宿主注册与 runtime 状态；不要把它误报为普通“未加载” |
+
+### resident、allowed 与 alwaysLoaded
+
+- dsh-ops 当前默认 PTC on-demand 首轮常驻 API 是 ops_inspect_local_file；ops_load_sdk 是 loader 入口，不是文件 API。其它高级文件 API 默认按需加载。
+- result 有用于读取结果引用的特殊选择/加载例外；不要据此推断其它 API 也有例外。
+- allowedTools 定义可请求的加载池，不等于当前 selected；alwaysLoaded 把指定项放进首轮/常驻呈现，但必须是 allowedTools 的子集，否则配置校验失败（ConfigError）。
+- read-only policy 会从实际可调用面剔除 mutating API；把写工具写进 allowedTools/alwaysLoaded 不能改变 sandbox authority。
+
+## 9. PTC 程序写法与可恢复输出
+
+### 程序入口与源码形状
+
+- 当当前 dsh-ops batching guidance/运行时检查要求时，每个根 run_code 程序的**第一物理行**写 // plan: ...，不要在其前面放空行、注释或说明。每个独立 dispatch 在 plan 中有对应条目；依赖关系按执行顺序写清楚。
+- 目标环境曾出现模板字面量导致解析错误（Expected a semicolon）。在这个 runtime 未确认支持前，PTC 程序默认避免反引号模板字面量；工具参数/返回文本用普通引号与字符串拼接。此项是保守兼容写法，不代表 ECMAScript/TypeScript 标准禁止模板字面量。
+- 返回对象必须可无损编码为 JSON：不要返回 undefined 字段、函数、Symbol、BigInt、循环引用或不可序列化实例。可选字段用条件展开或显式 null，先在程序内归一化。
+- 问用户的问题、审批理由或方案确认放在普通 assistant 回合；不要在 run_code 程序中等待交互回答。某些运行环境的交互等待会占满程序执行预算并超时。
+- 不要把文档、日志或 YAML 全文一次性 return。约 8 KiB 字符只是曾观察到的输出折叠/保存阈值，不是协议上限；优先返回摘要/定位信息。只有当前环境实际注册了 save_token_expand 或等价能力时才调用它，不能假定每个 PTC runtime 都有。
+
+### 分页与摘要模板
+
+对大文件优先按行分页（例如每页约 100 行，按当前 schema 限制调整），保留绝对行号并使用回执中的 nextOffset 续读；在 complete: true 前不宣称读完。将当前页结果裁剪成必要字段，失败/截断时保留 error 和覆盖信息。
+
+~~~~ts
+// plan: read one bounded page; decide whether another page is required
+const page = await tools.ops_read_files({
+  files: [{ path: "config.yml", offset: 1, limit: 100 }]
+});
+const item = page.data?.items?.[0];
+if (page.status !== "completed" || !item || item.error) {
+  return { status: page.status, error: ("error" in page ? page.error : item?.error) ?? null };
+}
+return {
+  status: page.status,
+  complete: item.complete,
+  nextOffset: item.nextOffset ?? null,
+  lines: (item.items ?? []).map(row => ({ line: row.line, text: row.text }))
+};
+~~~~
+
+多页程序必须设置合理页数/总字节预算；遇到页不完整、返回被折叠或单个超长行时，缩小窗口后续读，不得跳过行或自行猜测 nextOffset。分页时不要改变查询过滤/隐藏目录开关；改变查询定义后应从头开始。
+
+Promise.all 适合纯独立且已被当前参数策略标记为 concurrency-safe 的调用；要保留部分成功时使用 Promise.allSettled 或逐项 try/catch。计划行、DAG、批量和并行策略的共同规则见主技能 §9；工具并发限制以当前 runtime 设置为准。

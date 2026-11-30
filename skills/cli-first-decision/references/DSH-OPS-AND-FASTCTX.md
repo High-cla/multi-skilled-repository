@@ -1,14 +1,15 @@
 # DSH dsh-ops 优先、FastCtx 退路与安全边界
 
-本文件定义 DSH 环境下的本地文件、搜索、替换与 Bash 工具选择。原则是：**先使用当前会话实际发布的 dsh-ops 能力；只有能力缺失时才退回 FastCtx。权限、凭据围栏或沙箱拒绝不是能力缺失，不得换工具绕过。**
+本文件定义本地文件、搜索、替换与 Bash 的三层执行路由：**dsh-ops → FastCtx → CLI**。先使用当前会话实际发布的 dsh-ops 能力；仅能力未安装/未发布、动态发现或 SDK 加载不可用、或非 DSH 环境时才进入 FastCtx；FastCtx 不可用或不适配时才进入 CLI。权限、凭据围栏、审批或沙箱拒绝不是能力缺失，不得换工具绕过。
 
 ## 1. 决策顺序
 
 1. 确认当前是否为 DSH 会话，并读取实际工具列表、preset、作用域、参数 schema 与权限。
 2. 当前会话已发布所需 dsh-ops 工具时直接使用；不要只根据仓库 README 或“工具总表”假设工具可用。
 3. 某项能力未发布时，按 preset 检查动态发现或 PTC SDK 按需加载；只有仍然不可用时才评估 FastCtx。
-4. 非 DSH 环境，或 DSH/dsh-ops 未安装、未发布该项能力时，FastCtx 是第二选择。
-5. 如果 dsh-ops 因 read-only、credential fence、workspace policy 或 OS sandbox 拒绝操作，停止该操作或调整为获准范围；**不得用 FastCtx、shell 或其他 MCP 对同一受保护目标重试以规避拒绝。**
+4. 非 DSH 环境，或 dsh-ops 未安装/未发布所需能力且动态发现/SDK 加载不可用时，FastCtx 是第二选择。
+5. FastCtx 对该操作不可用或语义不适配时，才使用已安装、参数已核验且获准的 CLI；优先 stdin/stdout 管道和结构化参数。
+6. 如果 dsh-ops 因 read-only、credential fence、workspace policy、approval 或 OS sandbox 拒绝操作，停止该操作或调整为获准范围；**不得用 FastCtx、CLI、裸 shell 或其他 MCP 对同一受保护目标重试以规避拒绝。**
 
 ## 2. 按 preset 路由
 
@@ -17,7 +18,7 @@
 | Standard / Cordis | 常驻 `ops_inspect_local_file`、`ops_glob`、`ops_grep`；`ops_read_files`、`ops_result` 等可按需发现 | 先用常驻工具；需要高级能力时查当前发现入口与 schema |
 | Minimal | 没有常驻文件工具基线 | 使用当前会话提供的动态 discovery 入口激活所需工具，不假设 Standard/Cordis 工具已注册 |
 | PTC / OPS-PTC | 模型侧入口为 `run_code` 与当前注入的类型化 SDK | 读取 `tools:sdk` 和 `ctx.ptcRuntime.language`；高级 API 通过 `ops_load_sdk` 按需加载 |
-| 非 DSH / dsh-ops 缺少目标能力 | 不适用 | FastCtx MCP，然后才考虑已安装 CLI/内置工具 |
+| 非 DSH / dsh-ops 缺少目标能力 | 不适用 | 先检查 FastCtx；其不可用/不适配时才考虑已安装 CLI/内置工具 |
 
 工具目录里的能力不等于当前会话已获得能力；注册、allowedTools、作用域、权限和 schema 都必须核验。
 
@@ -40,7 +41,16 @@
 - `ops_grep.pattern`：单个正则字符串。
 - `ops_replace.pattern`：字面文本字符串。
 
-Native `ops_glob` / `ops_grep` 默认跳过点前缀目录；需要 `.github`、`.vscode` 等隐藏目录时设置 `includeHidden: true`。该开关只解除隐藏目录剪枝，`node_modules`、`target`、`.venv`、`.git` 仍被排除，symlink、junction、reparse point 不跟随，`.dsh-ops` 内务文件始终隐藏。启用后使用实时遍历而非索引；分页过程中切换开关会使旧 continuation 返回 `SEARCH_STALE`。不要把默认排除的路径说成“全仓库无匹配”。 两个工具的 `includeHidden` 参数默认值均为 `false`。
+Native `ops_glob` / `ops_grep` 默认跳过点前缀目录；需要 `.github`、`.vscode` 等隐藏目录时设置 `includeHidden: true`。该开关只解除隐藏目录剪枝，`node_modules`、`target`、`.venv`、`.git` 仍被排除，symlink、junction、reparse point 不跟随，`.dsh-ops` 内务文件始终隐藏。启用后使用实时遍历而非索引；分页过程中切换开关会使旧 continuation 返回 `SEARCH_STALE`。不要把默认排除的路径说成“全仓库无匹配”。两个工具的 `includeHidden` 参数默认值均为 `false`。
+
+### 完整性证据与零命中
+
+搜索结果按三态汇报：
+- **完整**：scan/page 均完成，且没有 skip/error/gap；可使用准确总数。
+- **部分**：`RESULT_PARTIAL`、`status: partial`、`scanComplete: false`、`pageComplete: false`、`truncatedBy`、skip reason 或错误均表示覆盖不完整，不能以零条返回表示零匹配。
+- **完整无命中**：只有扫描/分页完成、`matchedTotal: 0` 且无跳过/错误候选，才可断言没有结果。只有 `matchedObserved` 是下界，不是总数。
+
+核对 `scanComplete`、`pageComplete`、`matchedTotal`、`matchedObserved`、`truncatedBy` 和 `skipReasons`；读取还需逐文件核对 `complete`、`nextOffset` 与 `error`。Windows 会话路径基于当前 cwd：不要把 `C:/` 盘符根直接当成 `ops_glob` 的工作区搜索根，先检查 cwd 并使用窄的相对路径。
 
 `ops_read_files` 的部分结果必须按两层检查：顶层 `complete` / `pending`，以及每个文件自己的 `complete` / `nextOffset` / `error`。顶层 `pending: 0` 不保证所有文件范围均读完；按回执续读，保留错误与覆盖信息。
 
@@ -78,7 +88,10 @@ v0.2.6 的版本敏感语义：
 - `run` 无 TTY，默认 timeout 120 秒、上限 240 秒；`run_background` 无 timeout，由独立监督进程管理。后台输出写入持久日志，`job_output` 只是窗口化查看，不等于滚动环形日志。
 - FastCtx MCP server 继承其自身宿主进程权限，不等于受 DSH OS sandbox 约束的子进程。工具可见或本机可访问不构成授权，也不能替代 DSH 的权限决定。
 
-## 7. CLI 与 CLI 运维命令的区分
+## 7. CLI 第三层：CLI 与 CLI 运维命令的区分
+
+普通文件/搜索/替换/shell 操作只有在 dsh-ops 与 FastCtx 两层都不可用或不适配时才进入 CLI 层。不要将 CLI 当成绕过任一层权限拒绝的通道。进入 CLI 前检查 binary/version/help、实际 cwd、输入输出和权限；优先结构化 argv 与 NUL-safe 管道，避免 shell 字符串拼接。
+
 
 dsh-ops 同时包含模型会话中的 Native/PTC 工具与独立运维 CLI `dsh-ops`。两者不是同一组 API：
 - Native/PTC API 在会话里按当前 preset、schema 和权限调用。
