@@ -415,15 +415,15 @@ manifest 示意（`exports` 中的根入口按包实际情况保留；下面只�
 - [Plugin Manager update API](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/boot/plugin-manager/README.zh.md) — 更新/恢复/重启边界。
 - [Host plugin metadata](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/cordis-plugin-development/references/host-plugin.md) — package-root/subpath 的 locale/icon 导出契约。
 
-## 10. 0.3.0 版本线：Agent / Session API 破坏性迁移（2026-12-13）
+## 10. 0.3.0-rc.1：Agent / Session API 与 RC-to-RC 兼容性边界（2026-12-12）
 
-本节针对官方 `master` 快照 `0.3.0-rc.1`。在目标 DSH 版本低于该变更边界时，不要机械套用；先核对目标安装包的版本、对应 package README 和升级指南。
+本节针对 GitHub tag `dsh-v0.3.0-rc.1`（commit `bb6cdc38265d7e445b9ae6e18ff025cc918a9b87`）核验；该 GitHub Release 已发布且为 Pre-release。官方 release notes 说明它汇总自 `v0.2.2-rc.5` 以来的主要变化。核验时 npm 主入口 `@deepseek-ai/dsh` 的 `next` 仍为 `0.2.2-rc.5`，因此本节是 RC1 前向迁移参考，不代表当前主入口 next 用户已运行 RC1。先以实际 `dsh --version` / Runtime 版本为准；目标低于 RC1 时不得机械套用。Agent / Session 指南目录仍位于 `v0.2.3-alpha.4`，这是该 API 变更引入时的升级资料路径，不是 RC1 的发行版本号。
 
 ### Agent 创建与恢复
 
 从 0.3.0 版本线开始，不再调用 `ctx.agentLoop.createAgent(ownerCtx, options)`、`ctx.agentLoop.resume(ownerCtx, options)` 或 `ctx.agentLoop.createFromData(ownerCtx, data, options)`：这些实现方法已私有化。改为在原 owner context 上调用 `ownerCtx.agents.create(options)`、`ownerCtx.agents.resume(options)`、`ownerCtx.agents.createFromData(data, options)`。调用者上下文决定资源归属；需要主动 teardown 时处理返回的 `AgentHandle.dispose()`。`ctx.agentLoop.create(id, options?, meta?)` 仍保留为便捷入口，不应删除或与私有工厂方法混淆。
 
-同时删除 `CONFIGURED_AGENT_IDENTITIES_KEY`、`LauncherAgentIdentity`、`ConfiguredAgentIdentities` 及 `ctx.configuredAgentIdentities`。`dsh-agent-loop` 的声明式 `agents` Config 已移除，传入会导致 schema 校验失败。按 [官方升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.3-alpha.4/agent-creation-registry/guide.zh.md)清除旧引用，并查阅同目录声明式配置迁移资料。
+同时删除 `CONFIGURED_AGENT_IDENTITIES_KEY`、`LauncherAgentIdentity`、`ConfiguredAgentIdentities` 及 `ctx.configuredAgentIdentities`。`dsh-agent-loop` 的声明式 `agents` Config 已移除，传入会导致 schema 校验失败。按 [官方升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.4/agent-creation-registry/guide.zh.md)清除旧引用，并查阅同目录声明式配置迁移资料。
 
 ### Session 状态迁移到 SessionData
 
@@ -437,6 +437,12 @@ manifest 示意（`exports` 中的根入口按包实际情况保留；下面只�
 4. 将缓存读取改为 `ctx.sessionProjections.getProjectionsFromCache(header, keys, options)`，将实时读取改为 `getProjections(subject, keys?)`；冷读需按官方指南使用 `ctx.sessionData.open(..., { mode: 'read' })`。
 5. 依据目标版本升级指南更新测试替身、状态版本/Schema 与持久化恢复测试；运行 typecheck、插件测试和隔离启动验证。
 
-权威资料：[Session state map 升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.3-alpha.4/session-state-map/guide.zh.md)、[dsh-agent README](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/core/agent/README.zh.md)、[dsh-session-projection README](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/session/session-projection/README.zh.md)。
+权威资料：[Session state map 升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.4/session-state-map/guide.zh.md)、[dsh-agent README](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/core/agent/README.zh.md)、[dsh-session-projection README](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/session/session-projection/README.zh.md)。
+
+### Node.js CLI 最低版本的 RC-to-RC 变化
+
+- `dsh-v0.2.2-rc.5` 的 `apps/cli/package.json` 声明 `engines.node: >=24.9.0`。
+- `dsh-v0.3.0-rc.1` 的同一 manifest 改为 `^24.22.3 || >=26.13.1`。这会拒绝不满足该 engine range 的 Node runtime；按 manifest 的完整 SemVer 范围判断，不要简写为“所有 Node 24+”。
+- 本次核验时 npm 主入口 `@deepseek-ai/dsh@next` 仍是 RC5，所以 RC1 的 Node engine 只对实际升级到 RC1 的安装生效；以后主入口 `next` 发布到 RC1 时再按新范围检查。来源：[RC5 manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/apps/cli/package.json)、[RC1 manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/cli/package.json)。
 
 **外部插件与 monorepo 内部 package 的边界仍然有效**：上述 API 是外部插件消费宿主公开契约时的迁移信息；不要因此把上游 `packages/*` 的私有工厂、workspace 约束或内部 package 贡献流程复制成外部插件发布规范。
