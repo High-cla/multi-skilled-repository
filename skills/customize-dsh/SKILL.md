@@ -352,3 +352,19 @@ export function apply(ctx: Context) {
 - profile 定制改 `cordis.patch.yml`，**不要**改 `cordis.yml`；**id-targeted patch 替换整份 config**，必须重述要保留的所有字段
 - 技能/插件/preset 定义优先用文件；保留用户未要求修改的已有字段与注释
 - 改动后按"使配置生效"一节告知用户：patch/settings/技能多可热生效，bundle 列表改动需 `dsh plugin` 重调后重启
+
+
+## 0.3.0-rc.1 上游快照补充（2026-12-13 核验）
+
+本节针对官方 `master` 当前快照，不表示用户已安装此版本，也不表示存在 stable 发行版。核验时 `master` HEAD 为 [bb6cdc38265d7e445b9ae6e18ff025cc918a9b87](https://github.com/deepseek-ai/deepseek-harness/commit/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87)，根 `package.json` 的版本为 `0.3.0-rc.1`，同名 Git tag 可读取到相同版本；本次未确认有对应的 GitHub Release 页面。当前可确认的公开 Release 包括 `v0.3.0-alpha.1`（Pre-release，提交 `741a7ae`），不可将它与 master 的 `0.3.0-rc.1` 快照混称。上游 README 仍将项目标为 developer preview，并提示存在兼容性破坏变更。
+
+### 0.3.0 版本线的插件迁移边界
+
+以下是 `0.3.0-rc.1` 快照已由升级指南、包 README 和生成配置目录核实的变更；只有用户实际运行 0.3.0 版本线时才应用，不要回写成 0.2.x 的通用规则：
+
+- **Agent 创建 API**：`AgentLoop.createAgent()`、`AgentLoop.resume()`、`AgentLoop.createFromData()` 已成为私有实现。插件使用 `ctx.agents.create()`、`ctx.agents.resume()`、`ctx.agents.createFromData()`；句柄为 `AgentHandle`，需要调用方自行拆除时使用 `.dispose()`。`ctx.agentLoop.create(id, options?, meta?)` 仍是便捷入口，不能误报为已删除。`CONFIGURED_AGENT_IDENTITIES_KEY`、相关 launcher identity 类型及 `ctx.configuredAgentIdentities` 已移除；声明式 `dsh-agent-loop` `agents` Config 也已移除，配置该键会失败。参照 [Agent creation registry 升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.3-alpha.4/agent-creation-registry/guide.zh.md) 和 [declarative agent config 升级资料](https://github.com/deepseek-ai/deepseek-harness/tree/master/docs/upgrade-guide/v0.2.3-alpha.4/agent-creation-registry)。
+- **Session 状态所有权**：注册的 Session state 从 `ctx.sessionProjections` 的 projection 注册表迁移到 `ctx.sessionData`。`ctx.sessionData.register({ key, init, apply, stateVersion?, stateSchema? })` 返回可 await 的 handle/disposer；通过 `handle.stateOf(session)` 或 `ReadonlySessionData.getState(s)` 读取。`evaluateState`、projection 的 `checkpoint/restore/restoreFloor/viewCheckpoint/hydrate` 以及缓存读取门面已移除；projection registry 仍负责 view、推送和 snapshot，不要把整个 projection 子系统描述为删除。迁移前先挂载 `sessionData` provider，再挂载 `dsh-session-projection`；按 [Session state map 升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.3-alpha.4/session-state-map/guide.zh.md)逐项替换 API。
+- **Agent 与 Session 包边界**：`ctx.agents` 由 `dsh-agent` 提供公共注册表；创建/恢复还需要实现 `AgentFactory` 的驱动器，随附实现是 `dsh-agent-loop`。不要让外部插件导入 agent-loop 私有工厂实现。`createFromData` 的 `data` 来自 `ctx.sessionData`，所有权移交给 registry，失败和 Agent teardown 会关闭它。
+- **Session projection 的依赖**：当前 `dsh-session-projection` 需要先有 `sessionData` provider；领域插件应保留自己的 projection handle，并通过所属领域 service 暴露业务方法，而不是将 handle/definition 作为生产读取 API。
+
+迁移时应先检查 `docs/upgrade-guide/v0.2.3-alpha.4/` 中对应升级指南、当前包 README 与 `docs/config-catalog.zh.md`，再执行 typecheck、插件测试及隔离 profile smoke test。0.3.0-rc.1 不能无条件覆盖用户的 0.2.x 安装；旧版本字段和行为继续按各自版本资料判断。
