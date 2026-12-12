@@ -352,7 +352,7 @@ manifest 示意（`exports` 中的根入口按包实际情况保留；下面只�
 
 ### 新增的官方项目入口（2026-11 核验）
 
-- [Native tool executor](https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/core/tool-executor-native) 与 [PTC executor](https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/core/tool-executor-ptc) — DSH 0.2.1-rc.2+ 的明确执行器选择、批次调度、PTC runtime/SDK、取消与清理实现；新组合不再向 `dsh-tools` 设置执行 `mode`。
+- [Native tool registry](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.3.0-rc.1/packages/core/tool-registry-native) 与 [PTC tool registry](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.3.0-rc.1/packages/core/tool-registry-ptc) — `0.2.3-alpha.2` 起的根注册表选择、Native/PTC 调度、绑定与取消语义；`0.2.2-rc.5` 仍须按旧 ToolExecutor 契约处理。
 - [Agent Team service](https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/team/agent-team) 与 [Team task tools](https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/team/tool-agent-team) — 共享任务板、CAS 修订、Session 持久化和标准 subagent 树集成；不是工作目录隔离方案。
 - [Plugin Market](https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/boot/plugin-market) 与 [market-index validator](https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/util/plugin-market-index) — 官方市场读取器和索引格式实现；索引本身未签名，不能把市场条目理解为官方安全审核。
 
@@ -401,7 +401,7 @@ manifest 示意（`exports` 中的根入口按包实际情况保留；下面只�
 
 **维护规则：** 上游 master 可帮助发现新资料，但不能代表所有已发布版本。每次对本参考做实质更新，都应写入核验日期/DSH commit 或 tag，并将新发现的版本边界加入 evals；对不上目标安装版本时，应先停在诊断而不是生成猜测配置。
 
-## 10. 当前上游来源与版本边界补充
+## 12. 当前上游来源与版本边界补充
 
 - [DSH 0.2.2-rc.2 release](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.2-rc.2) — Pre-release；包含具名/多层 SubAgent、Git Worktree/GitHub review 与分支同步等更新。不要当作 stable。
 - [Agent Team → subagent migration](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.1-rc.2/agent-team-subagents/guide.zh.md) — Team 专属创建/消息/中断/等待 API 和配置键的移除及迁移。
@@ -415,7 +415,7 @@ manifest 示意（`exports` 中的根入口按包实际情况保留；下面只�
 - [Plugin Manager update API](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/boot/plugin-manager/README.zh.md) — 更新/恢复/重启边界。
 - [Host plugin metadata](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/cordis-plugin-development/references/host-plugin.md) — package-root/subpath 的 locale/icon 导出契约。
 
-## 10. 0.3.0-rc.1：Agent / Session API 与 RC-to-RC 兼容性边界（2026-12-12）
+## 13. 0.3.0-rc.1：RC-to-RC 外部插件迁移契约（2026-12-12）
 
 本节针对 GitHub tag `dsh-v0.3.0-rc.1`（commit `bb6cdc38265d7e445b9ae6e18ff025cc918a9b87`）核验；该 GitHub Release 已发布且为 Pre-release。官方 release notes 说明它汇总自 `v0.2.2-rc.5` 以来的主要变化。核验时 npm 主入口 `@deepseek-ai/dsh` 的 `next` 仍为 `0.2.2-rc.5`，因此本节是 RC1 前向迁移参考，不代表当前主入口 next 用户已运行 RC1。先以实际 `dsh --version` / Runtime 版本为准；目标低于 RC1 时不得机械套用。Agent / Session 指南目录仍位于 `v0.2.3-alpha.4`，这是该 API 变更引入时的升级资料路径，不是 RC1 的发行版本号。
 
@@ -444,5 +444,58 @@ manifest 示意（`exports` 中的根入口按包实际情况保留；下面只�
 - `dsh-v0.2.2-rc.5` 的 `apps/cli/package.json` 声明 `engines.node: >=24.9.0`。
 - `dsh-v0.3.0-rc.1` 的同一 manifest 改为 `^24.22.3 || >=26.13.1`。这会拒绝不满足该 engine range 的 Node runtime；按 manifest 的完整 SemVer 范围判断，不要简写为“所有 Node 24+”。
 - 本次核验时 npm 主入口 `@deepseek-ai/dsh@next` 仍是 RC5，所以 RC1 的 Node engine 只对实际升级到 RC1 的安装生效；以后主入口 `next` 发布到 RC1 时再按新范围检查。来源：[RC5 manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/apps/cli/package.json)、[RC1 manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/cli/package.json)。
+
+### ToolRegistry：从 RC5 的 ToolExecutor 迁移到 RC1
+
+`dsh-v0.3.0-rc.1` 对应的升级路径从 `v0.2.2-rc.5` 开始，不能把旧 RC5 的接口当作仍然有效的最新契约。
+
+- 包/插件/Loader row：`@deepseek-ai/dsh-tool-executor-native` / `@deepseek-ai/dsh-tool-executor-ptc` → `@deepseek-ai/dsh-tool-registry-native` / `@deepseek-ai/dsh-tool-registry-ptc`；row id 分别变为 `tool-registry-native` / `tool-registry-ptc`。
+- `setExecutor()` 与 `ToolExecutor` 类型移除，改为 `ctx.tools.setRoot(registry)`；`ToolRegistry` 只负责 `register/include/get/getAll`，不提供批次 `execute()`。模型直接调用仍由 `ctx.tools.execute()` 执行，因此不要错误迁移成 `registry.execute()`。
+- 旧 `register(tool,{when})`、`resolve()`、`executable()`、`schemas()`、`definitions()`、`ResolvedToolSet`、`ToolActivationContext`、`ToolActivationError` 与 `createRunCodeTool()` 等移除。按 Agent 状态启停工具改用 `AgentToolRegistry.set(agent,names)`；把仅在工具可用时显示的指引放到 `ToolDefinition.guidance`。旧 `TOOL_EXECUTOR_UNAVAILABLE` 改为 `TOOL_REGISTRY_UNAVAILABLE`。
+- PTC 的根 registry 对模型只暴露程序入口（默认 `run_code`），`ctx.tools.getAll()` 不能枚举 PTC 绑定；需要单独的程序工具集时构造 `PtcToolRegistry`，并通过 `ctx.tools.include()` 或 `mountRoot()` 接入。每个 scope 只允许一个 root，root 不得读回 `ctx.tools`。
+- 官方来源：[upgrade guide](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/tool-registry-roots/guide.zh.md)、[tools README](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/core/tools/README.zh.md)、[native registry README](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/core/tool-registry-native/README.zh.md)、[PTC registry README](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/core/tool-registry-ptc/README.zh.md)。
+
+### Cordis Event 与 ToolExecution 语义变化
+
+- `ctx.emit()` 运行全部监听器，最后聚合同步异常为 `AggregateError`，从 `error.errors` 读取原始错误；监听器返回 Promise 的 rejection 由该 listener logger 记录。不要继续依赖第一个 listener throw 后后续 listener 不执行，也不要把 Promise rejection 交给 `unhandledRejection`。
+- 同一次 dispatch 中，listener 在轮到之前被 disposer 移除，就会被跳过；该规则也影响 `waterfall`、`events.dispatch()` 等分发模式。
+- `ToolExecution.parent` 从 token 变成 `{ token, environment }`。读取身份时改为 `exec.parent?.token`，向嵌套调用传递 `parent: { token: exec.token, environment: exec.environment }`。无效工具参数现在报 `INVALID_TOOL_ARGUMENTS` 而非 `MALFORMED_RESPONSE`；默认 normal policy 会重试该码，但显式 `retryableCodes` 不会自动加项。
+- 来源：[ctx.emit migration](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.3/cordis-emit-error-isolation/guide.zh.md)、[listener disposer migration](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.3/cordis-listener-removal-snapshot/guide.zh.md)、[ToolCallParent](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.3/tool-call-parent/guide.zh.md)、[INVALID_TOOL_ARGUMENTS](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/invalid-tool-arguments-code/guide.zh.md)。
+
+### SessionData 与 Session 构造边界
+
+`@deepseek-ai/dsh-session` 在 RC1 是接口/事件库，不再是提供 `ctx.sessions` 的插件；通过 `@deepseek-ai/dsh-session-store` 挂载 Session Store，`@deepseek-ai/dsh-session-data` 定义数据层 API，`@deepseek-ai/dsh-session-data-persisted` 提供持久化 SessionData service。
+
+`Session.create`、`Session.fromRestore`、`SessionStore.create/prepare/fork` 已移除；先 `ctx.sessionData.create/open`，再用 `ctx.sessions.prepare(data, options)` 或 `Session.fromData(data, options)` 构造；fork 通过 `data.fork(childId,{at,meta})`，必须显式 boundary。service-bound data 不会由重新加载的 provider 接管；service 过期后对旧数据 create/open/fork 报 `SESSION_DATA_SERVICE_UNAVAILABLE`。projection 子系统仍负责客户端视图/推送/快照，不要把它整体删除。
+
+来源：[session data package](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.3/session-data-package/guide.zh.md)、[session construction](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.3/session-construction-data/guide.zh.md)、[session store split](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.3/session-store-package/guide.zh.md)、[service binding](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.4/session-data-service-binding/guide.zh.md)。
+
+### Config、bundle row 与动态 client modules
+
+- `tool-fs.applyPatch` 未设置时从 `edit` 推导；启用 `edit` 会默认提供 `apply_patch`。这是从 `0.2.3-alpha.2` 起的新默认；要关闭必须显式 `applyPatch: false`。`--dump-config` 不展示推导值。
+- Bundle 插入的同名 row 按声明关系选择包：bundle 的 `dependencies`/`optionalDependencies` 优先其自己解析出的包；`peerDependencies`/`devDependencies` 不触发私有 bundle copy。profile 顶层副本不再覆盖 bundle row。替换 row 时先 disable 原 row，再 insert 明确路径。
+- `dsh-client-ui-slots`、`dsh-client-ui-primitives`、`dsh-client-ui-dockkit` 改为 `immediately: true` dynamic plugins，前端模块从 `/client` 导出，Node package root 是空 Host entry。自定义完整 Web composition 需要在 `ui-renderer` 之前加入三个 row；`dsh-client-store` 不随之改变。
+- 来源：[applyPatch](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/apply-patch-default-on/guide.zh.md)、[bundle row](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/bundle-row-package-selection/guide.zh.md)、[client dynamic plugins](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/client-packages-dynamic-plugins/guide.zh.md)。
+
+### 外部部署工具、Office 与 PTC Runtime
+
+- Office package/row/tools 改为 `@deepseek-ai/dsh-tool-document`、`tool-document`、`document_render/convert/recalculate`；更新 profile/config/allowlist/guard/hooks。旧 Session 可读。
+- Environment/Tool Environment 命名空间迁为 Exec Host：服务 `ctx.execHosts` / `ctx.toolExecHosts`，字段 `ToolDefinition.host` / `exec.host`，接口 `setHosts()`。旧 package、row id 和 `ENVIRONMENT_*` 错误码需一并更名为 `EXEC_HOST_*` / `HOST_*`。SSH ripgrep 设置移入 `bootstrap.*`；默认准备受管理 Node，显式 `node: node` 可继续用远端 PATH。
+- 自定义 PTC bootstrap 需要协议 6；`launch.bootstrapPath` 和独立 SSH helper 必须重部署匹配 RC 的 bootstrap，否则 host 会拒绝协议 5。
+- 来源：[Office rename](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/office-tools-renamed-document/guide.zh.md)、[Exec Host](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.4/exec-host-rename/guide.zh.md)、[SSH bootstrap settings](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.4/exec-host-ssh-bootstrap-settings/guide.zh.md)、[SSH Node](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.4/exec-host-ssh-node-runtime/guide.zh.md)、[PTC protocol 6](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.4/ptc-bootstrap-protocol/guide.zh.md)。
+
+### Plugin Market Git sources 与 MCP connectors
+
+- Plugin Market 可把 Git repo 作为 index source，包括 private repos；支持 `path` 与 branch/full commit `ref`。读取私有 repo 使用运行 DSH Host 用户的 Git credential helper 或 SSH config/key。来源应 pin full commit 和 package path；SSH 默认 batch mode，并按 Host known_hosts 认证。市场 index 是用户配置的第三方数据，不是审核/签名目录；安装前审查源码、manifest、`engines.dsh` 与 prepare/build scripts。
+- 第一方 connector 示例 `@deepseek-ai/dsh-linear` 使用 `ctx.mcpManager.register()` 注册托管 MCP 服务、`ctx.mcpAccounts.register()` 暴露连接账号 UI，并让共享 MCP Manager 负责 OAuth grant 与 token 刷新。MCP Manager 并非所有组合都有（如 headless profile 可能不挂载）；外部插件须对缺少 service 做可预期处理。
+- 来源：[plugin market](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/boot/plugin-market/README.zh.md)、[index validation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/util/plugin-market-index/README.zh.md)、[connector map](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/connector/README.zh.md)、[Linear connector sample](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/connector/linear/README.zh.md)。
+
+### 其他已移除入口
+
+- `@deepseek-ai/dsh-tool-cordis/host` 移除；`@deepseek-ai/dsh-cordis-host-runner` 直接注册 Host inspect providers。保持 `@deepseek-ai/dsh-tool-cordis` 行以注册 `cordis_inspect`。
+- 实验性 `@deepseek-ai/dsh-client-ui-rewind`、`ctx.rewind` 与 `rewind` Remote 后续已移除；旧 profile 需移除 bundle/row；`origin: 'rewind'` 的旧 Session 仍可读。
+- 来源：[Cordis host providers](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/cordis-inspect-providers-host-runner/guide.zh.md)、[rewind removal](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.3.0-alpha.1/client-ui-rewind-removed/guide.zh.md)。
+
+**版本边界**：上述内容均在 GitHub `dsh-v0.3.0-rc.1` tag 的官方资料中核验。检查时根 CLI npm `@deepseek-ai/dsh@next` 仍为 RC5，故这些是 RC1 前向迁移参考；只有当根包 next 实际前进、用户安装版本也确认升级后才把它们作为当前运行契约。外部可发布 bundle 与 DSH monorepo 内部 package 的区别继续适用。
 
 **外部插件与 monorepo 内部 package 的边界仍然有效**：上述 API 是外部插件消费宿主公开契约时的迁移信息；不要因此把上游 `packages/*` 的私有工厂、workspace 约束或内部 package 贡献流程复制成外部插件发布规范。
