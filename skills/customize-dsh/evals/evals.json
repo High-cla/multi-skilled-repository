@@ -403,6 +403,21 @@
         "Git Worktree 的 branch/commit/file review、GitHub review 和分支同步是单独功能，不能推断 Team 自动分配 worktree 或自动 merge",
         "对具体 Worktree 命令/API要求查 0.2.2-rc.2 对应官方 feature 文档，不猜测"
       ]
+    },
+    {
+      "id": 38,
+      "name": "dsh-030-agent-and-session-state-migration",
+      "prompt": "我准备把 DSH 插件从 0.2.3-alpha.4 升级到当前 0.3.0-rc.1 快照。旧代码使用 ctx.agentLoop.createAgent/resume/createFromData、CONFIGURED_AGENT_IDENTITIES_KEY、声明式 agents 配置，以及 ctx.sessionProjections.evaluateState/checkpoint。应该怎样迁移？",
+      "assertions": [
+        "先区分 0.3.0-rc.1 master/tag 快照与正式 stable release，不把 0.2.x 用户无条件套用新契约",
+        "Agent 创建/恢复迁移到原 owner context 的 ctx.agents.create/resume/createFromData",
+        "说明 ctx.agentLoop.create(id, options?, meta?) 仍保留，而 AgentLoop 工厂实现方法变为私有",
+        "移除 CONFIGURED_AGENT_IDENTITIES_KEY、相关 launcher identity 类型/ctx.configuredAgentIdentities 与 dsh-agent-loop 声明式 agents Config",
+        "Session State Map 迁移到 ctx.sessionData.register/getState/getStates，说明被删除的 evaluateState 与 projection checkpoint/cache facade",
+        "说明 dsh-session-projection 仍存在并负责 view/push/snapshot，组合需先提供 sessionData provider",
+        "引用 v0.2.3-alpha.4 官方 agent-creation-registry 与 session-state-map 升级指南",
+        "区分 AgentFactory 的公开注册契约与 dsh-agent-loop 内部实现，不建议外部插件导入私有实现"
+      ]
     }
   ]
 }
