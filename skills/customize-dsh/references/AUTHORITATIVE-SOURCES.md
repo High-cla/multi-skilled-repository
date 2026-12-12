@@ -224,3 +224,21 @@ dsh --profile <name> --dump-config-schema
 - **Git Worktree / GitHub review**：0.2.2-rc.2 release notes 确认新增按 branch/commit/file type 审阅、GitHub review、同步已审阅进度和更新分支；该条仅记录 release notes 可确认的能力，不推断命令、权限或隔离语义。Team 自身仍共享 checkout，不因 Worktree 功能而获得自动隔离。
 - Node.js：本次 master CLI manifest 仍要求 >=24.9.0；此要求仅代表该源码快照。
 - 文件修改、工具执行器、条件工具、Plugin Manager 与 subpath metadata 的 0.2.2-rc.1 既有结论继续适用；本次没有证据表明应扩大或改写其版本边界。
+
+
+## 2026-12-13：0.3.0-rc.1 上游快照新增核验入口
+
+本次检查基线：[master](https://github.com/deepseek-ai/deepseek-harness/commit/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87)，根 `package.json` = `0.3.0-rc.1`，tag `dsh-v0.3.0-rc.1` 可读取到相同版本。它是 RC 源码快照；不要将其称为 stable。官方 GitHub Releases 页面可确认 `v0.3.0-alpha.1` 是 Pre-release；本次未确认 `0.3.0-rc.1` 对应的正式 Release 记录。
+
+| 主题 | 官方资料 | 用途与版本边界 |
+|---|---|---|
+| Agent registry 迁移 | [Agent creation registry guide（中文）](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.3-alpha.4/agent-creation-registry/guide.zh.md) | `ctx.agentLoop` 工厂方法转私有、`ctx.agents` 创建/恢复、launcher identity 删除；适用于 0.2.3-alpha.4 到后续 0.3.0 版本线的迁移。 |
+| 声明式 Agent 配置删除 | [upgrade-guide directory](https://github.com/deepseek-ai/deepseek-harness/tree/master/docs/upgrade-guide/v0.2.3-alpha.4/agent-creation-registry) | 核对 `dsh-agent-loop` `agents` Config 与 launcher identity 迁移配套说明；不要继续配置已删除键。 |
+| Session State Map | [Session state map guide（中文）](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.3-alpha.4/session-state-map/guide.zh.md) | `ctx.sessionData` 注册/读取、被移除的 projection checkpoint/cache API，以及 provider 装载顺序。 |
+| Agent 公共契约 | [dsh-agent README（中文）](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/core/agent/README.zh.md) | `ctx.agents.create/resume/createFromData`、`AgentHandle` 生命周期、AgentFactory 注册职责。 |
+| Agent loop 实现契约 | [dsh-agent-loop README（中文）](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/core/agent-loop/README.zh.md) | `ctx.agents` 调用、私有工厂实现、`ctx.agentLoop.create` 仍保留的便捷入口及 `maxParallelToolCalls`。 |
+| Session projection | [dsh-session-projection README](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/session/session-projection/README.zh.md) | Projection 仍用于客户端 view/push/snapshot；依赖 `sessionData` provider，不能将其与 State Map 混为一谈。 |
+| 当前配置声明 | [生成 config catalog（中文）](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/config-catalog.zh.md) | 以目标 tag 的生成目录核验字段；当前 `dsh-agent-loop` 不再接受声明式 `agents`，不可把 master 字段倒灌到旧版本。 |
+| 版本发布边界 | [GitHub Releases](https://github.com/deepseek-ai/deepseek-harness/releases) / [root package.json](https://github.com/deepseek-ai/deepseek-harness/blob/master/package.json) | 分别确认可见 Release 标记与源码根版本；RC tag/HEAD 不自动等于 GitHub Release 或 stable。 |
+
+本次检索中未找到与 `0.3.0-rc.1` 完全对应的独立升级目录；实际可核实的迁移指南位于 `v0.2.3-alpha.4`，应按指南标题和具体变更理解其适用边界。若后续发布补充 `v0.3.0-rc.1` 专属指南，以新指南为准。
