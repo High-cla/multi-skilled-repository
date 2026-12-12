@@ -414,3 +414,29 @@ manifest 示意（`exports` 中的根入口按包实际情况保留；下面只�
 - [Conditional tools migration](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.1-rc.2/conditional-tools/guide.zh.md) — 步骤级工具准入与 toolSet。
 - [Plugin Manager update API](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/boot/plugin-manager/README.zh.md) — 更新/恢复/重启边界。
 - [Host plugin metadata](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/cordis-plugin-development/references/host-plugin.md) — package-root/subpath 的 locale/icon 导出契约。
+
+## 10. 0.3.0 版本线：Agent / Session API 破坏性迁移（2026-12-13）
+
+本节针对官方 `master` 快照 `0.3.0-rc.1`。在目标 DSH 版本低于该变更边界时，不要机械套用；先核对目标安装包的版本、对应 package README 和升级指南。
+
+### Agent 创建与恢复
+
+从 0.3.0 版本线开始，不再调用 `ctx.agentLoop.createAgent(ownerCtx, options)`、`ctx.agentLoop.resume(ownerCtx, options)` 或 `ctx.agentLoop.createFromData(ownerCtx, data, options)`：这些实现方法已私有化。改为在原 owner context 上调用 `ownerCtx.agents.create(options)`、`ownerCtx.agents.resume(options)`、`ownerCtx.agents.createFromData(data, options)`。调用者上下文决定资源归属；需要主动 teardown 时处理返回的 `AgentHandle.dispose()`。`ctx.agentLoop.create(id, options?, meta?)` 仍保留为便捷入口，不应删除或与私有工厂方法混淆。
+
+同时删除 `CONFIGURED_AGENT_IDENTITIES_KEY`、`LauncherAgentIdentity`、`ConfiguredAgentIdentities` 及 `ctx.configuredAgentIdentities`。`dsh-agent-loop` 的声明式 `agents` Config 已移除，传入会导致 schema 校验失败。按 [官方升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.3-alpha.4/agent-creation-registry/guide.zh.md)清除旧引用，并查阅同目录声明式配置迁移资料。
+
+### Session 状态迁移到 SessionData
+
+0.3.0 版本线把通用注册状态的所有权放在 `ctx.sessionData`，而不是 `ctx.sessionProjections`。领域插件注册 `ctx.sessionData.register({ key, init, apply, stateVersion?, stateSchema? })`，保留返回 handle，并通过 `handle.stateOf(session)` 读取；数据对象可用 `getState(key)` / `getStates(keys?)`。不要继续调用已删除的 `evaluateState` 或 projection checkpoint/restore/hydrate/cache facade。`dsh-session-projection` 仍然存在，职责是把已注册状态投影为 client view、snapshot 与变更推送；组合必须先提供 `sessionData` provider，再挂载 projection。
+
+迁移清单：
+
+1. 检查 profile 与测试 harness 的 provider 顺序，先挂载 `@deepseek-ai/dsh-session-data` / 持久化 provider，再挂载 `@deepseek-ai/dsh-session-projection`。
+2. 将 `evaluateState(definition)` 改为一次 `await ctx.sessionData.register(definition)`，保存 handle 并按 owner fiber 生命周期释放。
+3. 将 projection checkpoint 写入逻辑迁移到 `ReadonlySessionData.getStates()` 与当前 state metadata 编码；不要把旧 cache facade 的名字简单替换成另一个 projection 方法。
+4. 将缓存读取改为 `ctx.sessionProjections.getProjectionsFromCache(header, keys, options)`，将实时读取改为 `getProjections(subject, keys?)`；冷读需按官方指南使用 `ctx.sessionData.open(..., { mode: 'read' })`。
+5. 依据目标版本升级指南更新测试替身、状态版本/Schema 与持久化恢复测试；运行 typecheck、插件测试和隔离启动验证。
+
+权威资料：[Session state map 升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.3-alpha.4/session-state-map/guide.zh.md)、[dsh-agent README](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/core/agent/README.zh.md)、[dsh-session-projection README](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/session/session-projection/README.zh.md)。
+
+**外部插件与 monorepo 内部 package 的边界仍然有效**：上述 API 是外部插件消费宿主公开契约时的迁移信息；不要因此把上游 `packages/*` 的私有工厂、workspace 约束或内部 package 贡献流程复制成外部插件发布规范。
