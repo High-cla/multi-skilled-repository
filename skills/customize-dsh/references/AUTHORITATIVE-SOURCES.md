@@ -226,19 +226,28 @@ dsh --profile <name> --dump-config-schema
 - 文件修改、工具执行器、条件工具、Plugin Manager 与 subpath metadata 的 0.2.2-rc.1 既有结论继续适用；本次没有证据表明应扩大或改写其版本边界。
 
 
-## 2026-12-13：0.3.0-rc.1 上游快照新增核验入口
+## 2026-12-12：0.3.0-rc.1 GitHub RC 与 npm next 渠道核验
 
-本次检查基线：[master](https://github.com/deepseek-ai/deepseek-harness/commit/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87)，根 `package.json` = `0.3.0-rc.1`，tag `dsh-v0.3.0-rc.1` 可读取到相同版本。它是 RC 源码快照；不要将其称为 stable。官方 GitHub Releases 页面可确认 `v0.3.0-alpha.1` 是 Pre-release；本次未确认 `0.3.0-rc.1` 对应的正式 Release 记录。
+本次以 DSH 主入口包 `@deepseek-ai/dsh` 的 npm `next` dist-tag 作为当前用户渠道基线，并用 GitHub 发布 tag 核验源码；GitHub `master` 仅用于发现资料，不等于用户安装版本。官方仓库没有 Git 分支 `next`，`next` 是 npm dist-tag：DSH release family 将 `alpha` / `canary` 预发布版本分别发布到对应标签，其他 prerelease（包括 `rc`）发布到 `next`，稳定版本进入 `latest`。
+
+2026-12-12 核验结果：
+
+- GitHub 的 `dsh-v0.3.0-rc.1` tag 指向 commit [`bb6cdc38265d7e445b9ae6e18ff025cc918a9b87`](https://github.com/deepseek-ai/deepseek-harness/commit/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87)，并已有 [`v0.3.0-rc.1` GitHub Pre-release](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1)。Release notes 说明这是 0.3.0 系列首个候选版，汇总自 `v0.2.2-rc.5` 以来的主要变化；不属于 stable。
+- npm [`@deepseek-ai/dsh` 版本与 dist-tags](https://www.npmjs.com/package/@deepseek-ai/dsh?activeTab=versions) 当时仍显示主入口包 `next = 0.2.2-rc.5`（`latest` 亦为该版本）。GitHub RC1 源码候选和主入口 npm `next` 因而存在发布时点差异；本次不将 RC1 API 变化作为当前 `@deepseek-ai/dsh@next` 用户的默认行为。子包可有独立 dist-tag，不能用任意 `@deepseek-ai/dsh-*` 子包版本代替 CLI 主入口版本。
+- RC1 根/CLI 源码版本为 `0.3.0-rc.1`。CLI Node engine 从 RC5 的 `>=24.9.0` 改为 RC1 的 `^24.22.3 || >=26.13.1`；这是 RC-to-RC 的真实兼容性变化，但只对安装/运行 RC1 的 CLI 生效。
 
 | 主题 | 官方资料 | 用途与版本边界 |
 |---|---|---|
-| Agent registry 迁移 | [Agent creation registry guide（中文）](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.3-alpha.4/agent-creation-registry/guide.zh.md) | `ctx.agentLoop` 工厂方法转私有、`ctx.agents` 创建/恢复、launcher identity 删除；适用于 0.2.3-alpha.4 到后续 0.3.0 版本线的迁移。 |
-| 声明式 Agent 配置删除 | [upgrade-guide directory](https://github.com/deepseek-ai/deepseek-harness/tree/master/docs/upgrade-guide/v0.2.3-alpha.4/agent-creation-registry) | 核对 `dsh-agent-loop` `agents` Config 与 launcher identity 迁移配套说明；不要继续配置已删除键。 |
-| Session State Map | [Session state map guide（中文）](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.3-alpha.4/session-state-map/guide.zh.md) | `ctx.sessionData` 注册/读取、被移除的 projection checkpoint/cache API，以及 provider 装载顺序。 |
-| Agent 公共契约 | [dsh-agent README（中文）](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/core/agent/README.zh.md) | `ctx.agents.create/resume/createFromData`、`AgentHandle` 生命周期、AgentFactory 注册职责。 |
-| Agent loop 实现契约 | [dsh-agent-loop README（中文）](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/core/agent-loop/README.zh.md) | `ctx.agents` 调用、私有工厂实现、`ctx.agentLoop.create` 仍保留的便捷入口及 `maxParallelToolCalls`。 |
-| Session projection | [dsh-session-projection README](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/session/session-projection/README.zh.md) | Projection 仍用于客户端 view/push/snapshot；依赖 `sessionData` provider，不能将其与 State Map 混为一谈。 |
-| 当前配置声明 | [生成 config catalog（中文）](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/config-catalog.zh.md) | 以目标 tag 的生成目录核验字段；当前 `dsh-agent-loop` 不再接受声明式 `agents`，不可把 master 字段倒灌到旧版本。 |
-| 版本发布边界 | [GitHub Releases](https://github.com/deepseek-ai/deepseek-harness/releases) / [root package.json](https://github.com/deepseek-ai/deepseek-harness/blob/master/package.json) | 分别确认可见 Release 标记与源码根版本；RC tag/HEAD 不自动等于 GitHub Release 或 stable。 |
+| RC1 发布记录 | [v0.3.0-rc.1 GitHub Pre-release](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1) | 确认预发布状态及自 v0.2.2-rc.5 以来的变更范围；不代表 npm 主入口 `next` 已切换。 |
+| RC1 源码快照 | [tag `dsh-v0.3.0-rc.1`](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.3.0-rc.1) / [tag commit](https://github.com/deepseek-ai/deepseek-harness/commit/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87) | 精确读取 RC1 的源码、README、配置 schema、生成 catalog 与测试；不要用浮动 master 代替。 |
+| `next` 分发规则 | [`scripts/release/families.ts` at RC1](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/scripts/release/families.ts) | DSH 家族的 alpha/canary 使用独立 dist-tag；其他 prerelease（含 rc）进入 `next`；stable 默认进入 `latest`。 |
+| 主入口实际版本 | [npm `@deepseek-ai/dsh` versions](https://www.npmjs.com/package/@deepseek-ai/dsh?activeTab=versions) | 检查 CLI 主入口包的 `next` 和 `latest`；不能把 GitHub tag 或子包 tag 当作此包的已发布版本。 |
+| RC5 CLI Node engine | [`apps/cli/package.json` at `dsh-v0.2.2-rc.5`](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/apps/cli/package.json) | 旧 RC 的 Node 范围：`>=24.9.0`。 |
+| RC1 CLI Node engine | [`apps/cli/package.json` at `dsh-v0.3.0-rc.1`](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/cli/package.json) | 新 RC 的 Node 范围：`^24.22.3 || >=26.13.1`；仅在实际运行 RC1 时适用。 |
+| Agent registry 迁移 | [Agent creation registry guide（中文）](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.4/agent-creation-registry/guide.zh.md) | `ctx.agentLoop` 工厂方法转私有、改用 `ctx.agents`、移除 launcher identity 和声明式 Agent 配置。该指南路径仍标记为 alpha.4，因为变更在该开发阶段引入；RC1 tag 中仍可核验其内容。 |
+| Session State Map | [Session state map guide（中文）](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.4/session-state-map/guide.zh.md) | `ctx.sessionData` 注册/读取、projection checkpoint/cache facade 删除及 provider 顺序。指南目录名不是 RC1 发行标签。 |
+| Agent 公共契约 | [dsh-agent README（中文）](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/core/agent/README.zh.md) | `ctx.agents`、`AgentHandle` 和 AgentFactory 公共接口。 |
+| Session projection | [dsh-session-projection README（中文）](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/session/session-projection/README.zh.md) | Projection 仍负责 client view/push/snapshot；依赖 sessionData provider。 |
+| 当前配置声明 | [生成 config catalog（中文）](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/config-catalog.zh.md) | 在精确 RC tag 上核验字段、默认值、Volatile 标记与注入依赖。 |
 
-本次检索中未找到与 `0.3.0-rc.1` 完全对应的独立升级目录；实际可核实的迁移指南位于 `v0.2.3-alpha.4`，应按指南标题和具体变更理解其适用边界。若后续发布补充 `v0.3.0-rc.1` 专属指南，以新指南为准。
+本次没有找到名为 `next` 的 Git 分支；这里的 next 专指 npm dist-tag。也没有找到单独命名为 `v0.3.0-rc.1` 的升级指南目录：Agent / Session 的技术迁移指南保留在 `v0.2.3-alpha.4` 路径，但其文件内容已在 RC1 tag 中读取。以后若根包 npm `next` 前进到新 RC，应以新主入口包版本、对应 `dsh-v<version>` tag 和该 tag 的原始资料重新核验；未发布到根包 `next` 的候选变更只作为待跟踪，不提前改写当前 `next` 的通用规则。
