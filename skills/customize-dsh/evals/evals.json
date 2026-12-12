@@ -407,9 +407,9 @@
     {
       "id": 38,
       "name": "dsh-030-agent-and-session-state-migration",
-      "prompt": "我准备把 DSH 插件从 0.2.3-alpha.4 升级到当前 0.3.0-rc.1 快照。旧代码使用 ctx.agentLoop.createAgent/resume/createFromData、CONFIGURED_AGENT_IDENTITIES_KEY、声明式 agents 配置，以及 ctx.sessionProjections.evaluateState/checkpoint。应该怎样迁移？",
+      "prompt": "我准备把 DSH 插件从 0.2.2-rc.5 升级到 GitHub 发布的 0.3.0-rc.1 RC。旧代码使用 ctx.agentLoop.createAgent/resume/createFromData、CONFIGURED_AGENT_IDENTITIES_KEY、声明式 agents 配置，以及 ctx.sessionProjections.evaluateState/checkpoint。应该怎样迁移？",
       "assertions": [
-        "先区分 0.3.0-rc.1 master/tag 快照与正式 stable release，不把 0.2.x 用户无条件套用新契约",
+        "先核对 npm 主入口 @deepseek-ai/dsh 的 next 实际版本；区分 GitHub dsh-v0.3.0-rc.1 Pre-release 与尚未切换的 npm 主入口 next，不把 RC1 当 stable",
         "Agent 创建/恢复迁移到原 owner context 的 ctx.agents.create/resume/createFromData",
         "说明 ctx.agentLoop.create(id, options?, meta?) 仍保留，而 AgentLoop 工厂实现方法变为私有",
         "移除 CONFIGURED_AGENT_IDENTITIES_KEY、相关 launcher identity 类型/ctx.configuredAgentIdentities 与 dsh-agent-loop 声明式 agents Config",
@@ -417,6 +417,31 @@
         "说明 dsh-session-projection 仍存在并负责 view/push/snapshot，组合需先提供 sessionData provider",
         "引用 v0.2.3-alpha.4 官方 agent-creation-registry 与 session-state-map 升级指南",
         "区分 AgentFactory 的公开注册契约与 dsh-agent-loop 内部实现，不建议外部插件导入私有实现"
+      ]
+    },
+    {
+      "id": 39,
+      "name": "dsh-next-dist-tag-vs-github-rc",
+      "prompt": "我通过 npm 安装 @deepseek-ai/dsh@next。GitHub 已有 dsh-v0.3.0-rc.1 Pre-release，但 npm 主入口包的 next 仍显示 0.2.2-rc.5，部分 @deepseek-ai/dsh-* 子包的 next 版本可能不同。当前应该按哪个版本回答 DSH API 和配置问题？",
+      "assertions": [
+        "把 @deepseek-ai/dsh 主入口包的 npm next dist-tag 作为该安装渠道版本基线",
+        "区分 GitHub dsh-v0.3.0-rc.1 Pre-release 与 @deepseek-ai/dsh@next 当前指向的版本",
+        "不使用某个 @deepseek-ai/dsh-* 子包的 dist-tag 推断 CLI 主入口版本",
+        "在主入口 next 未前进且运行时仍为 0.2.2-rc.5 时，不套用 0.3.0-rc.1 的 Agent/Session API 迁移",
+        "确认升级到 RC1 后才应用 RC1 版本化源码、Config catalog 和迁移指南",
+        "Context7 用于定位文档与发现信息，最终行为以精确 Git tag 原始源码、README、schema 和测试为准"
+      ]
+    },
+    {
+      "id": 40,
+      "name": "dsh-cli-node-engine-rc5-to-rc1",
+      "prompt": "我把 DSH CLI 从 0.2.2-rc.5 升级到 0.3.0-rc.1，Node.js 24.9.0 是否仍满足官方要求？",
+      "assertions": [
+        "读取两个精确 tag 的 apps/cli/package.json 而不是从发布标题推断",
+        "说明 RC5 engines.node 为 >=24.9.0",
+        "说明 RC1 engines.node 为 ^24.22.3 || >=26.13.1，因此 Node 24.9.0 不满足 RC1",
+        "不要把 RC1 engine range 套用到仍运行 RC5 的 @deepseek-ai/dsh@next",
+        "提醒 engine 范围使用完整 SemVer 语义并按实际 CLI 运行时版本验证"
       ]
     }
   ]
