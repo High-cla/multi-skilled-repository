@@ -336,11 +336,11 @@
     {
       "id": 32,
       "name": "filesystem-guard-and-apply-patch-defaults",
-      "prompt": "DSH 0.2.2 默认会阻止模型覆盖未读取或被外部修改的文件吗？apply_patch 默认总会提供吗？",
+      "prompt": "DSH 0.2.2-rc.5 默认会阻止模型覆盖未读取或被外部修改的文件吗？当时 apply_patch 默认总会提供吗？",
       "assertions": [
         "说明 base 组合默认禁用 fs-observation-policy，read-before-write/stale-file 不是默认强制门禁",
-        "说明 tool-fs.applyPatch schema 默认 false，是否提供取决于组合层覆盖",
-        "指出当前同一上游 HEAD 的 base YAML 与 tool catalog 对 base 是否启用 apply_patch 存在冲突，不作未经核实的单一断言",
+        "明确该条是 0.2.2-rc.5 及更早的历史规则：tool-fs.applyPatch schema 默认 false，是否提供取决于组合覆盖；不得将该默认套用到 0.2.3-alpha.2 及其后的版本",
+        "说明 0.2.2-rc.5 对应源码中 base patch 与生成 catalog 曾存在同版本冲突；这个历史记录不应被用来否定 RC1 tag 中 applyPatch follows edit 的已核实行为",
         "建议用目标 profile 的 --dump-config 和真实工具清单验证",
         "区分仍然存在的 sandbox 与 Review"
       ]
@@ -442,6 +442,128 @@
         "说明 RC1 engines.node 为 ^24.22.3 || >=26.13.1，因此 Node 24.9.0 不满足 RC1",
         "不要把 RC1 engine range 套用到仍运行 RC5 的 @deepseek-ai/dsh@next",
         "提醒 engine 范围使用完整 SemVer 语义并按实际 CLI 运行时版本验证"
+      ]
+    },
+    {
+      "id": 41,
+      "name": "dsh-tool-registry-root-api-migration",
+      "prompt": "我把 DSH 插件从 0.2.2-rc.5 升级到 0.3.0-rc.1，原先使用 setExecutor、ToolExecutor.execute、register({when})、ctx.tools.resolve 与 createRunCodeTool。怎么迁移？",
+      "assertions": [
+        "说明 0.2.3-alpha.2 起原生/PTC executor package 与 row 改名为 dsh-tool-registry-native/ptc、tool-registry-native/ptc",
+        "说明 setExecutor/ToolExecutor 被 ctx.tools.setRoot(registry)/ToolRegistry(register/include/get/getAll) 替代，ToolRegistry 不负责批次执行",
+        "指出模型直接调用批次仍通过 ctx.tools.execute()，不是 registry.execute()",
+        "说明旧 when/resolve/executable/definitions/schemas/ResolvedToolSet/ToolActivationContext 等 API 被移除，AgentToolRegistry.set(agent,names) 为新按 Agent 提供工具的方式",
+        "说明 PTC root 通常只向模型暴露 run_code，绑定不通过 ctx.tools.getAll 枚举",
+        "说明每个作用域一个 root 且 root 不得读回 ctx.tools"
+      ]
+    },
+    {
+      "id": 42,
+      "name": "dsh-cordis-emit-error-semantics",
+      "prompt": "升级到 DSH 0.3.0-rc.1 后，ctx.emit 遇到一个 listener 抛错还会停止后面的 listener 吗？异步 listener rejection 怎么处理？",
+      "assertions": [
+        "说明 ctx.emit 会执行全部轮到的 listener",
+        "同步 throw 在最后聚合为 AggregateError，原错误可从 error.errors 读取",
+        "listener 返回的 rejected Promise 由 listener 自己的 logger 记录，而不是让 rejection 逃逸为 unhandledRejection",
+        "说明在当前 dispatch 轮到之前被 disposer 移除的 listener 会跳过",
+        "不要把 ctx.serial 或 ctx.parallel 错误地描述成完全相同的 emit 替代品"
+      ]
+    },
+    {
+      "id": 43,
+      "name": "dsh-session-construction-data-migration",
+      "prompt": "我从 DSH 0.2.2-rc.5 升级到 0.3.0-rc.1，代码仍调用 Session.create、Session.fromRestore、SessionStore.create/prepare/fork，如何适配？",
+      "assertions": [
+        "说明 dsh-session 是接口/事件库，dsh-session-store 插件才提供 ctx.sessions",
+        "说明新增 dsh-session-data 数据层和 dsh-session-data-persisted provider",
+        "使用 ctx.sessionData.create/open 取得数据，再用 ctx.sessions.prepare(data, options) 或 Session.fromData(data, options) 构造",
+        "说明 Session.create/fromRestore 及 SessionStore.create/prepare/fork 已移除",
+        "fork 迁移到 data.fork(childId,{at,meta}) 且 at 必须显式提供",
+        "说明 service-bound 数据不会自动转交给重载后的 service，过期会报 SESSION_DATA_SERVICE_UNAVAILABLE",
+        "说明 session-projection 仍然存在并负责客户端 view/push/snapshot"
+      ]
+    },
+    {
+      "id": 44,
+      "name": "dsh-apply-patch-follows-edit",
+      "prompt": "在 DSH 0.3.0-rc.1 中，tool-fs 行保留 edit: true 但省略 applyPatch 时，会不会提供 apply_patch？",
+      "assertions": [
+        "说明从 0.2.3-alpha.2 起 applyPatch 未设置时取解析后的 edit 值",
+        "edit: true 且未写 applyPatch 会注册 apply_patch",
+        "要关闭需显式写 applyPatch: false",
+        "说明派生的 applyPatch 值不会显示在 --dump-config 中，应检查实际模型工具目录/请求",
+        "区分 0.2.2-rc.5 及更早版本 applyPatch 默认 false 的历史行为"
+      ]
+    },
+    {
+      "id": 45,
+      "name": "dsh-bundle-row-package-selection",
+      "prompt": "DSH bundle 插入的 row 和 profile 顶层 node_modules 有同名包，RC1 会加载哪一份？",
+      "assertions": [
+        "说明 bundle dependencies/optionalDependencies 声明的同名包优先用于该 bundle 插入的 row",
+        "说明仅在 peerDependencies/devDependencies 声明不会触发 bundle 私有副本选择",
+        "多个 bundle 声明相同包时，以 dsh.profile.bundles 中最靠前的 bundle 决定",
+        "说明 profile 顶层 node_modules 的同名副本不再覆盖 bundle row",
+        "要明确替换 row，应禁用原 row 并插入显式路径；要使用 DSH 提供包则可按指南调整为 peer/dev dependency"
+      ]
+    },
+    {
+      "id": 46,
+      "name": "dsh-client-packages-dynamic-plugins",
+      "prompt": "我维护自定义 Web composition，RC1 中 ui-slots、ui-primitives 和 ui-dockkit 的导入及 row 要怎么更新？",
+      "assertions": [
+        "说明三包变为 immediately: true 动态插件包",
+        "客户端代码推荐从 package/client 导入",
+        "说明 Node 包根是空的 Host 入口且客户端模块只有在组合中列出相应 row 才可用",
+        "完整 Web composition 必须在 ui-renderer 之前列出这三个 row",
+        "说明 dsh-client-store 未作同样迁移"
+      ]
+    },
+    {
+      "id": 47,
+      "name": "dsh-exec-host-and-ptc-bootstrap-migration",
+      "prompt": "从 DSH RC5 升级到 RC1 时，我仍用旧 environment package、SSH ripgrep 顶层配置，以及自定义 PTC bootstrap protocol 5，应该如何升级？",
+      "assertions": [
+        "说明 environment 系列 package/service/row/error code 迁移为 exec-host 与 host 命名",
+        "列举 ctx.execHosts/ctx.toolExecHosts、ToolDefinition.host、ctx.tools.setHosts 等新名字",
+        "说明 SSH ripgrep registry/download timeout 字段迁移到 bootstrap.ripgrep.* 或 bootstrap.*",
+        "说明 SSH 主机未指定 node 时默认准备受管理 Node；配置 node: node 保留远端 PATH Node",
+        "说明 PTC PROGRAM_PROTOCOL_VERSION 从 5 升为 6，独立 launch.bootstrapPath / SSH helper 必须更新"
+      ]
+    },
+    {
+      "id": 48,
+      "name": "dsh-plugin-market-git-index",
+      "prompt": "RC1 的 Plugin Market 能否用私有 Git 仓库作为插件源？配置后有什么安全边界？",
+      "assertions": [
+        "说明索引源支持 Git HTTPS/SSH，并可通过 path/ref 选择目录和分支或完整 commit",
+        "私有仓库访问依赖运行 DSH Host 用户的 Git credential helper 或 SSH config/key",
+        "说明 Git 安全边界包括 SSH known_hosts/batch mode 等，不应绕过主机验证",
+        "强调 Plugin Market index 是用户配置的第三方数据，不是签名或官方审核目录",
+        "安装前审查 repo、固定 commit/path、bundle manifest、engines.dsh 与安装/build scripts"
+      ]
+    },
+    {
+      "id": 49,
+      "name": "dsh-document-tool-rename",
+      "prompt": "我从 RC5 升级到 RC1 后，旧的 dsh-tool-office、tool-office 与 office_render 工具还能使用吗？",
+      "assertions": [
+        "说明 package 改为 @deepseek-ai/dsh-tool-document、row id 改为 tool-document",
+        "说明 office_render/office_convert/office_recalculate 改为 document_render/document_convert/document_recalculate",
+        "要求同步修改 cordis 配置、profile patch、package.json、白名单/审批规则/hooks",
+        "说明 office 技能和参数/结果/错误码保持，历史 Session 仍可读取"
+      ]
+    },
+    {
+      "id": 50,
+      "name": "dsh-tool-call-parent-and-invalid-arguments",
+      "prompt": "RC1 自定义工具插件使用 exec.parent 与 MALFORMED_RESPONSE 分类无效工具参数，是否需要迁移？",
+      "assertions": [
+        "说明 exec.parent 从 ToolExecutionToken 改为 ToolCallParent { token, environment }",
+        "身份比较改用 exec.parent?.token，嵌套调用应传 token 和 environment",
+        "说明无效 JSON/非对象工具参数的错误码改为 INVALID_TOOL_ARGUMENTS 而非 MALFORMED_RESPONSE",
+        "默认 normal retry policy 会重试 INVALID_TOOL_ARGUMENTS，但显式 retryableCodes 列表不会自动增加",
+        "以精确版本升级指南为依据，避免将新错误码应用于仍运行 RC5 的进程"
       ]
     }
   ]
