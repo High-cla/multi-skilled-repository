@@ -425,6 +425,7 @@ export function apply(ctx: Context) {
 - **Remote / Forge / Subagent / Client 迁移**：RC1 还更改 `models.*` 与 `desktopFiles.*` Remote namespace、Forge provider 的 host/viewer query/summary 类型、本地 subagent 的 `continuable` 声明、Chat node 的 `usePresentation`，并移除 `conversation.session.panel.indicator`。详细字段与迁移代码见 `references/PLUGIN-DEVELOPMENT.md` 的 RC-to-RC 扩展契约章节。
 - **持久化与模型目录**：使用 SQLite Session persistence 的 profile 应检查 `frameEvents` 移除和 schema 1→3 首次打开升级；自定义 pi-ai route / `modelOverrides` 则核对 RC1 的请求默认值和模型目录变更。
 - **其他 Host / Client 细节**：Forge 本地 diff APIs 增加 branch head；Message Feedback 改为活跃 Session；LiveShare 在 bundle 列表到达前 fail-closed；SSH daemon 改为 protocol 1.0；Factory button/brand mark 不再接受 caller `className`。
+- **专项功能默认值与安全**：启用 CUA 时必须按平台复核 system-input 授权和 helper 版本；DeepSeek Chat Import bundle 已退役；语音输入默认云端优先；Desktop 更新渠道与 app-cast 帧率也有独立迁移指南。
 
 - **Remote / Forge / Subagent / Client 迁移**：RC1 还更改 `models.*` 与 `desktopFiles.*` Remote namespace、Forge provider 的 host/viewer query/summary 类型、本地 subagent 的 `continuable` 声明、Chat node 的 `usePresentation`，并移除 `conversation.session.panel.indicator`。详细字段与迁移代码见 `references/PLUGIN-DEVELOPMENT.md` 的 RC-to-RC 扩展契约章节。
 - **持久化与模型目录**：使用 SQLite Session persistence 的 profile 应检查 `frameEvents` 移除和 schema 1→3 首次打开升级；自定义 pi-ai route / `modelOverrides` 则核对 RC1 的请求默认值和模型目录变更。
