@@ -928,6 +928,45 @@
         "无已保存 channel 时，develop 包默认检查 develop，其他包默认检查 stable",
         "引用 desktop-channel-convergence 与 desktop-three-channels 两份精确 RC1 guide"
       ]
+    },
+    {
+      "id": 81,
+      "name": "dsh-root-npm-dist-tags-vs-installed-runtime",
+      "prompt": "截至今天，DSH 的 next、latest、alpha 分别是什么？我机器上以前安装过 @deepseek-ai/dsh@next，能否直接按该渠道最新版本配置？",
+      "assertions": [
+        "核验 npm 根包 @deepseek-ai/dsh 的实时 dist-tag，当前为 next=0.3.0-rc.1、latest=0.2.2-rc.5、alpha=0.3.0-alpha.1",
+        "明确这些 registry 标签不等于现有机器已升级，必须确认可执行文件路径、dsh --version、package manifest 和 lockfile",
+        "不使用任意 @deepseek-ai/dsh-* 子包的 dist-tag 代替 CLI 根包版本",
+        "将 RC1 标为 Pre-release，不误称 stable",
+        "按本机真实版本选择 Node engine 与 API 契约：RC5 >=24.9.0，RC1 ^24.22.3 || >=26.13.1"
+      ]
+    },
+    {
+      "id": 82,
+      "name": "dsh-adjacent-versioned-upgrade-guide-selection",
+      "prompt": "我要把一个 DSH 插件从 0.2.2-rc.5 迁移到 0.3.0-rc.1。请说明应该怎样从官方 upgrade-guide 选择资料，而不是只按最新文档改代码。",
+      "assertions": [
+        "要求先确定精确起始版本、目标版本和插件实际触及的配置/服务/事件/slot/命令/持久化数据",
+        "解释 upgrade-guide/v<T> 中 T 是离开的版本，不是目标版本",
+        "从 vA 到 vB 应按发布顺序读取 vA 起至 vB 之前的相邻版本目录，不跨越中间变更",
+        "若目标或起点是未发布 checkout，还应检查该 checkout 自身版本目录的 guide 是否已应用",
+        "只读取改变实际受影响 surface 的 guide.zh.md，并列出使用和跳过项及理由",
+        "缺少适用 guide 时明确报告缺失，不拿其他版本的文档代替"
+      ]
+    },
+    {
+      "id": 83,
+      "name": "dsh-first-party-upgrade-skills-and-release-inventory",
+      "prompt": "检查 customize-dsh 的资料来源是否覆盖 DSH 官方的版本升级流程，并区分所有历史版本、Release、tag 和 persistence archive。",
+      "assertions": [
+        "识别并引用官方 dsh-doc 技能和 dsh-doc/references/upgrading.md",
+        "识别 dsh-upgrade-plugin 技能并区分 stale engines.dsh declaration 与实际 API surface breaking change",
+        "记录当前 47 条 GitHub Release 均为预发布，并另列 tag-only 的 dsh-v0.1.5-rc.3",
+        "将 persistence archive 额外记录的 10 个早期版本标为 archive-only，不宣称是 10 个 Release",
+        "解释 58 个版本标识是 47 Release + 1 tag-only + 10 archive-only 的审计计数，不是 58 个 Release",
+        "明确官方 22 个 upgrade-guide 目录和 278 个英文 guide.md 只是迁移文件库存，不代表每个版本有完整手册或每篇都适用",
+        "用 Release notes、目标 tag 的 package README/config catalog/source/tests、migration guides 互相佐证，不把单一来源当成完整兼容性证明"
+      ]
     }
   ]
 }
