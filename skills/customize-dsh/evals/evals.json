@@ -916,6 +916,18 @@
         "nightly 需通过设置中显式解锁并持久化 channelUnlocked",
         "引用 voice-input-cloud-default 和 desktop-channel-convergence"
       ]
+    },
+    {
+      "id": 80,
+      "name": "dsh-desktop-stable-develop-nightly-channel",
+      "prompt": "我的 DSH Desktop 之前选择 nightly，升级 RC1 后更新渠道变成 stable；现在设置里还有 develop 和隐藏 nightly。三个渠道分别是什么？",
+      "assertions": [
+        "公开渠道为 stable 与 develop，nightly 是每日构建隐藏选项",
+        "此前开发版标签对应 nightly，后续公开名称改为 develop",
+        "无版本旧 settings 中的 nightly 偏好会迁移成 stable；version 1 且 channelUnlocked true 的有效解锁资格保留",
+        "无已保存 channel 时，develop 包默认检查 develop，其他包默认检查 stable",
+        "引用 desktop-channel-convergence 与 desktop-three-channels 两份精确 RC1 guide"
+      ]
     }
   ]
 }
