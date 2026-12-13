@@ -470,7 +470,7 @@ manifest 示意（`exports` 中的根入口按包实际情况保留；下面只�
 
 - `dsh-v0.2.2-rc.5` 的 `apps/cli/package.json` 声明 `engines.node: >=24.9.0`。
 - `dsh-v0.3.0-rc.1` 的同一 manifest 改为 `^24.22.3 || >=26.13.1`。这会拒绝不满足该 engine range 的 Node runtime；按 manifest 的完整 SemVer 范围判断，不要简写为“所有 Node 24+”。
-- 本次核验时 npm 主入口 `@deepseek-ai/dsh@next` 仍是 RC5，所以 RC1 的 Node engine 只对实际升级到 RC1 的安装生效；以后主入口 `next` 发布到 RC1 时再按新范围检查。来源：[RC5 manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/apps/cli/package.json)、[RC1 manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/cli/package.json)。
+- 截至 2026-12-13，npm 主入口 `@deepseek-ai/dsh@next` 已指向 RC1；但本机可能仍运行固定版本 RC5。RC1 的 Node engine 仅适用于实际运行 RC1 的 CLI，不能仅凭用户过去安装过 `@next` 就推断运行时已改变。来源：[RC5 manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/apps/cli/package.json)、[RC1 manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/cli/package.json)。
 
 ### ToolRegistry：从 RC5 的 ToolExecutor 迁移到 RC1
 
