@@ -4,7 +4,7 @@
 
 > **上游核验快照（2026-11-08）**：本次核对的 `deepseek-ai/deepseek-harness` `master` HEAD 为 [`fcc0ad462172522aaf5c93a7b2e01f6b9f0b0159`](https://github.com/deepseek-ai/deepseek-harness/commit/fcc0ad462172522aaf5c93a7b2e01f6b9f0b0159)（2026-11-04 08:40 UTC 合入）；该快照的 `apps/cli/package.json` 为 `0.2.2-rc.1`。这是源码快照/预发布版本标识，不等于所有用户已安装版本，也不应直接当作 stable npm 版本；实际开发仍须以用户安装版本的 tag/commit、config catalog 和运行时测试为准。
 
-> **当前运行时下限**：0.2.2-rc.1 源码快照的 Node.js 要求为 `>=24.9.0`，root package 使用 pnpm `11.28.5`。这是当前上游预发布快照信息；用户应先读取自己安装版本的 CLI/package manifest。npm/source CLI 和显式 Node runtime SDK 要检查 Node；打包 Desktop 与自带可执行文件的 SDK 使用随包 runtime。参见 [Node 24 upgrade guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.1-rc.2/node-24/guide.zh.md) 与 [0.2.2-rc.1 release notes](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.2-rc.1)。
+> **历史运行时快照（0.2.2-rc.1）**：该源码快照的 Node.js 要求为 `>=24.9.0`，root package 使用 pnpm `11.28.5`。这不是当前通用下限；后续 CLI manifest 已变化（0.2.2-rc.5 为 `>=24.9.0`，0.3.0-rc.1 为 `^24.22.3 || >=26.13.1`）。以实际运行版本的 CLI/package manifest 为准，版本渠道快照见 [`VERSION-COVERAGE.md`](VERSION-COVERAGE.md)。npm/source CLI 和显式 Node runtime SDK 要检查 Node；打包 Desktop 与自带可执行文件的 SDK 使用随包 runtime。参见 [Node 24 upgrade guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.1-rc.2/node-24/guide.zh.md) 与 [0.2.2-rc.1 release notes](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.2-rc.1)。
 
 ## 快速决策摘要：先选扩展形态，再走对应路线
 
