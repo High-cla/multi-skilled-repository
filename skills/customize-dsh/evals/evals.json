@@ -795,6 +795,79 @@
         "检查 contextWindow/maxTokens/图像与 reasoning 能力，不能把模型 ID 自动映射成新模型",
         "引用 time-context、pi-ai request defaults 与 pi-ai 1.9 catalog 精确 RC1 guides"
       ]
+    },
+    {
+      "id": 70,
+      "name": "dsh-forge-local-changes-head",
+      "prompt": "我调用 forgePanel.diffBases(session, query) 和 localCommits(session, base)，RC1 后需要怎么适配？",
+      "assertions": [
+        "两个 Remote 都在 Session 后增加 head 参数",
+        "head string 是 refs/heads 或 refs/remotes 下完整 ref，null 代表 Session 当前 checkout",
+        "ForgeLocalScope 四种 kind 新增可选 head，相关结果新增可选 worktree",
+        "处理 forgePanel/head-missing 与 forgePanel/no-working-tree",
+        "引用 forge-local-changes-head 精确 RC1 guide"
+      ]
+    },
+    {
+      "id": 71,
+      "name": "dsh-message-feedback-active-session",
+      "prompt": "我的 Host 插件直接向已存储 Session 写 feedback/message-put 并监听 feedback/committed。RC1 要怎么迁？",
+      "assertions": [
+        "messageFeedback put/delete/list 必须先解析活跃 Session，不再提供冷写冷读",
+        "停止监听 feedback/committed 与直接写存储日志，改用 messageFeedback Remote/service APIs",
+        "Host 需挂载 Session controller、持久化栈及 sessionProjections",
+        "解析错误会 reject，应区分 session/not-found、session/agent-busy、session/writer-held 与恢复 gateway/internal",
+        "历史存储 feedback 本身不会触发 OTel 上传，只有活跃 authoritative append 可采集",
+        "引用 message-feedback-live-sessions 精确 RC1 guide"
+      ]
+    },
+    {
+      "id": 72,
+      "name": "dsh-liveshare-plugin-method-bundle-gate",
+      "prompt": "我的 LiveShare 插件分享选项为 all/custom，插件管理器尚未启动时如何处理可共享的方法？",
+      "assertions": [
+        "等待 Plugin Manager 可用并成功列出 bundles 后才开放插件方法",
+        "列表未就绪或失败时默认不开放任何插件方法，不能回退成全 namespace 放行",
+        "核心 profile bundle 的组件方法永不对分享读者开放",
+        "持久化选择按功能 bundle 重新检查，而不是旧 package namespace",
+        "引用 liveshare-plugin-offer-waits-for-bundles 精确 RC1 guide"
+      ]
+    },
+    {
+      "id": 73,
+      "name": "dsh-environment-ssh-daemon-protocol",
+      "prompt": "我有多台 DSH 连接同一 SSH Host，升级 RC1 后旧 daemon.js 报 ENVIRONMENT_DAEMON_UPGRADE_REQUIRED，怎么处理？",
+      "assertions": [
+        "说明 SSH daemon protocol 从整数 3 改为 major/minor 1.0 且带 capability list",
+        "默认 daemon 路径改为 ~/.cache/dsh/environment/daemon-1.js",
+        "旧协议 daemon 不会被静默覆盖/降级，需协调所有使用同一 daemonPath 的 Harness 升级或分离路径",
+        "确认目标机安装的首行 protocol 元数据，且按需升级 ripgrep registry source",
+        "引用 environment-protocol-1 精确 tag guide"
+      ]
+    },
+    {
+      "id": 74,
+      "name": "dsh-session-feedback-and-sdk-cordis-inspect",
+      "prompt": "我升级 SDK profile 后模型突然能调用 cordis_inspect；另一个 Host profile 反馈 Remote 无法读取历史 Session。应检查什么？",
+      "assertions": [
+        "sdk profile 现在加载 cordis-host-runner 与 tool-cordis，新增 cordis_inspect；sdk-minimal 不改变",
+        "只禁用 tool-cordis 移除工具；还需禁用 cordis-host-runner 才同时移除注册表和 Host providers",
+        "messageFeedback Remote 访问已存储 Session 需要 Session controller 与持久化栈，并需 sessionProjections",
+        "区分这两项不同 profile/service 迁移而非模型行为变化",
+        "引用 sdk-cordis-inspect 和 message-feedback-live-sessions guides"
+      ]
+    },
+    {
+      "id": 75,
+      "name": "dsh-client-factory-classname-removal",
+      "prompt": "我的客户端插件向 contextMenu.button 传 className，并从 conversation.hero.brand.mark 读取 props.className。RC1 怎样改？",
+      "assertions": [
+        "两个调用点的 className 均已移除，TypeScript 会拒绝传入或读取",
+        "contextMenu.button 改用 size sm/row，由 Factory 自己负责样式",
+        "conversation.hero.brand.mark 现在只收到 size，品牌组件自行设置本包样式",
+        "style package isolation 时不应依赖 caller 的容器 CSS 穿透",
+        "引用 slot-class-name-props 精确 RC1 guide"
+      ]
     }
   ]
 }
