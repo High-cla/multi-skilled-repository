@@ -709,6 +709,92 @@
         "PropsRuntime 类型应改为分组 slot 的 PropsRuntime，不能臆造 groupId 属性",
         "引用 general-settings-group-slots 精确 tag guide"
       ]
+    },
+    {
+      "id": 63,
+      "name": "dsh-models-and-desktop-files-remote-migration",
+      "prompt": "我的 RC5 插件调用 remote.session.modelCatalog()、session/openWorkspacePath()，RC1 为什么找不到这些 Remote？",
+      "assertions": [
+        "modelCatalog/initializeDefaultModel 迁到 models/catalog 与 models/initializeDefaultModel",
+        "模型目录 Remote 所需服务在自定义 Host profile 中需挂载 dsh-api-settings-controller 等依赖",
+        "原 session/canOpenWorkspacePath/openWorkspacePath/workspacePathApplications 迁到 desktopFiles/canOpen/open/applications",
+        "授权规则与错误码 namespace 一并迁移，nativeOpen Config 从 session-controller 移至 workspace-files",
+        "引用精确 RC1 tag 的 models-remote 与 desktop-files-remote 升级指南"
+      ]
+    },
+    {
+      "id": 64,
+      "name": "dsh-forge-third-party-provider-migration",
+      "prompt": "我实现了第三方 DSH ForgeProvider，升级 RC1 后 Forge viewer 列表和 reviewLists 无法通过类型检查，需要适配哪些字段？",
+      "assertions": [
+        "ForgeReviewRepository 新增必填 host，ForgeReviewHost 新增必填 signIn",
+        "ForgeViewerQuery 新增 state/order/author，ChangeRequestSummary 新增 state/createdAt",
+        "ChangeRequestSummary 移除 closingIssues/closingIssuesTruncated，详情需从 ChangeRequestSnapshot 读取",
+        "ForgeProvider.listForViewer 与 forgePanel.reviewLists 查询对象更新，列出新的查询参数",
+        "ForgeFailure.code 与 ForgeReadiness.state 新增 tool-missing，穷尽映射必须处理",
+        "引用 host-scope/viewer-rows/viewer-queries/tool-missing 四份精确 RC1 guides"
+      ]
+    },
+    {
+      "id": 65,
+      "name": "dsh-subagent-continuable-provider-migration",
+      "prompt": "我的本地 SubagentProvider 还实现 prepareContinuable() 并自行返回 child seed。RC1 应如何改？",
+      "assertions": [
+        "说明 prepareContinuable、ContinuableCreateRequest 与 ContinuableCreateSpec 已移除",
+        "提供方改用 continuable = true 声明",
+        "通过 inheritsParentContext 决定管理器是否 fork 父级已完成轮次",
+        "提供方不再返回 seed；childSessionMeta 不再接收 isSeeded",
+        "需要手动用 ctx.agents.create({seed}) 时在 meta.isSeeded: true 标注 lineage",
+        "引用 subagent-continuable-provider 精确 RC1 guide"
+      ]
+    },
+    {
+      "id": 66,
+      "name": "dsh-chat-node-and-session-panel-slot-migration",
+      "prompt": "我的客户端插件注册 conversation.chat.node hook，并向 conversation.session.panel.indicator 注册角标。RC1 需要修改什么？",
+      "assertions": [
+        "Chat renderer 直接从 props 读取 usePresentation，删除 PresentationInjected 与 hooks.presentation 注入",
+        "手工构造 ChatNodeHookContext 要补 usePresentation，ChatPresentationPolicy 要补 programCallsOpen",
+        "conversation.session.panel.indicator slot 已移除，inject contributions 不会出现、直接 register 会失败",
+        "SessionPanelIndicatorOwnerProps 已移除；不能把角标 slot 当作 sessionPanelActivities API 的等价替代",
+        "引用两份精确 RC1 tag 升级指南"
+      ]
+    },
+    {
+      "id": 67,
+      "name": "dsh-directory-picker-auto-composition",
+      "prompt": "我自定义的 DSH web profile 固定使用 directory-picker-native，RC1 升级后启动时提示 directoryPicker 服务重复。怎么处理？",
+      "assertions": [
+        "说明自适应 directory-picker row 与预置 browse/native Component Factories 的新组合结构",
+        "删除旧 disable auto row + 插入具体 backend + ui-directory-picker surface row 的固定机制",
+        "web-app bundle 已常驻两个 client Factory rows，自定义名册不应重复插入",
+        "直接消费 auto picker package 的部署要按新的依赖闭包显式声明所需 Host backend package",
+        "区分 Host-only 组合与 Web UI surface 的作用"
+      ]
+    },
+    {
+      "id": 68,
+      "name": "dsh-sqlite-session-store-schema-migration",
+      "prompt": "我使用 @deepseek-ai/dsh-session-persistence-sqlite，自定义配置里有 frameEvents。升级 RC1 如何处理数据库？",
+      "assertions": [
+        "说明 frameEvents 配置已移除，SQLite schema 从 v1 首次打开时事务升级到 v3",
+        "新 schema v3 不能由旧版 DSH 打开，升级前应做数据库备份和回滚规划",
+        "默认 recovery: replace 会把损坏文件改名为 .unreadable-* 并新建空库，recovery: report 可保留拒绝行为",
+        "说明只影响选用 SQLite provider 的 profile，不影响默认 JSONL provider",
+        "引用 sqlite-event-rows 精确 RC1 guide"
+      ]
+    },
+    {
+      "id": 69,
+      "name": "dsh-time-context-and-pi-ai-migration",
+      "prompt": "我的插件通过文本前缀识别 time-context 消息，并在 RC1 使用旧 pi-ai modelOverrides，应该检查什么？",
+      "assertions": [
+        "time-context 消息通过 source.kind === time-context 识别，并从 source.sections[0].text 读取读数，不按 content 文本前缀判断",
+        "pi-ai 1.8 request compat/defaults 有变化，显式 compat 覆盖仍优先",
+        "pi-ai 1.9 模型目录移除部分 model IDs，旧 modelOverrides 会有缺项诊断，新增覆盖也会拒绝",
+        "检查 contextWindow/maxTokens/图像与 reasoning 能力，不能把模型 ID 自动映射成新模型",
+        "引用 time-context、pi-ai request defaults 与 pi-ai 1.9 catalog 精确 RC1 guides"
+      ]
     }
   ]
 }
