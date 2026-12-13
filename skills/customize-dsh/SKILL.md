@@ -26,7 +26,7 @@ DSH 是"万物皆可插件"的宿主：配置严格校验，格式错误会导�
 ## 版本化资料与迁移路线
 
 - **完整版本覆盖索引**：[`references/VERSION-COVERAGE.md`](references/VERSION-COVERAGE.md)，记录 GitHub Release/tag、历史 persistence-only 版本、官方升级指南目录和 npm 根包 dist-tag 的核验快照。
-- **官方 DSH 文档技能**：[上游 `dsh-doc/SKILL.md`](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/SKILL.md)。它要求以当前安装版本的文档和包源码为准，并按任务继续读取对应 reference；不要只凭浮动 master 或本技能摘要回答。
+- **官方 DSH 文档技能**：[上游 `dsh-doc/SKILL.md`](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/SKILL.md)。它要求以当前安装版本的文档和包源码为准，并按任务继续读取对应 reference；不要只凭浮动 master 或本技能摘要回答。定位实际安装与源码树读 [locate-docs.md](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/references/locate-docs.md)；写 engines.dsh 前读 [dsh-version.md](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/references/dsh-version.md)。
 - **官方升级插件技能**：[上游 `dsh-upgrade-plugin/SKILL.md`](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-upgrade-plugin/SKILL.md)。用于判断插件因 `engines.dsh` 被拒绝时，是版本声明陈旧还是实际 API surface 已变；不能修补 registry 安装的 `node_modules` 副本。
 - **逐版本升级指南选择规则**：[上游 `dsh-doc/references/upgrading.md`](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/references/upgrading.md)。升级时必须确认精确起始版本、目标版本和插件实际触及的配置/服务/事件/slot/命令/持久化数据；按相邻版本顺序读取 `vA` 至 `vB` 之前的指南，不能把目录名误认为目标版本。对未发布 checkout，还要检查其自身版本目录内的指南是否已应用。完整规则与版本清单见 VERSION-COVERAGE.md。
 
@@ -34,7 +34,7 @@ DSH 是"万物皆可插件"的宿主：配置严格校验，格式错误会导�
 
 - **配置目录（所有包的可配字段与默认值）**：<https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/config-catalog.md>（按 `@deepseek-ai/dsh-*` 包分节）
 - **权威来源与决策索引（建议先读对应摘要）**：[`references/AUTHORITATIVE-SOURCES.md`](references/AUTHORITATIVE-SOURCES.md)，先按“决策摘要”将任务映射到首选资料，再按证据优先级核实目标版本、有效 profile 和运行时行为；下方按主题列出官方文档、源码与版本差异。
-- **插件开发/打包/发布专项参考**：[`references/PLUGIN-DEVELOPMENT.md`](references/PLUGIN-DEVELOPMENT.md)。先看开头“快速决策摘要”选择 Skill、MCP、纯 Cordis、Bundle、Web 双端或 Profile，再按任务路线阅读对应章节；涉及 Git/npm 安装、发布与兼容性验证时仍须回查用户实际安装版本。
+- **插件开发/打包/发布专项参考**：[`references/PLUGIN-DEVELOPMENT.md`](references/PLUGIN-DEVELOPMENT.md)。先看开头“快速决策摘要”选择 Skill、MCP、纯 Cordis、Bundle、Web 双端或 Profile，再按任务路线阅读对应章节；涉及 Git/npm 安装、发布与兼容性验证时仍须回查用户实际安装版本。上游 Host 插件 manifest、locale、icon、Config 和资源契约以新版 [dsh-doc/references/host-plugin.md](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/references/host-plugin.md) 为准；旧 cordis-plugin-development skill 已并入 dsh-doc 导航。
 - **profile / patch / bundle 分层**：`packages/boot/app-boot/README.md#Profiles`、`apps/cli/reference/README.zh.md`
 - **CLI 当前行为**：[`apps/cli/reference/README.zh.md`](https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/cli/reference/README.zh.md)；重点核对 `--from-default-profile`、`--dump-config-schema` 和 `dsh plugin` 的 profile 初始化/依赖管理语义。注意 `--from-default-profile` 会用模板全新副本替换目标 profile，连同已安装依赖与用户 patch 一起删除；执行前先备份整个 `$DSH_HOME/profiles/<name>/`。
 - **工具执行器迁移**：[`tool-executor-plugins`（旧版 mode → native/PTC executor）](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.1-rc.2/tool-executor-plugins/guide.zh.md)只适用于早期迁移；在 `0.2.3-alpha.2` / `0.3.0-rc.1`，继续升级还必须阅读 [ToolRegistry roots 迁移指南](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/tool-registry-roots/guide.zh.md)，核对包重命名、`setRoot()`、`AgentToolRegistry` 与移除的旧 API。
