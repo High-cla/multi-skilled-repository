@@ -480,7 +480,8 @@
         "说明 Session.create/fromRestore 及 SessionStore.create/prepare/fork 已移除",
         "fork 迁移到 data.fork(childId,{at,meta}) 且 at 必须显式提供",
         "说明 service-bound 数据不会自动转交给重载后的 service，过期会报 SESSION_DATA_SERVICE_UNAVAILABLE",
-        "说明 session-projection 仍然存在并负责客户端 view/push/snapshot"
+        "说明 session-projection 仍然存在并负责客户端 view/push/snapshot",
+        "明确 @deepseek-ai/dsh-session-data 是无插件行的 package-library；生产 provider row 是 @deepseek-ai/dsh-session-data-persisted，且需有实际 sessionPersistence backend"
       ]
     },
     {
@@ -528,7 +529,8 @@
         "列举 ctx.execHosts/ctx.toolExecHosts、ToolDefinition.host、ctx.tools.setHosts 等新名字",
         "说明 SSH ripgrep registry/download timeout 字段迁移到 bootstrap.ripgrep.* 或 bootstrap.*",
         "说明 SSH 主机未指定 node 时默认准备受管理 Node；配置 node: node 保留远端 PATH Node",
-        "说明 PTC PROGRAM_PROTOCOL_VERSION 从 5 升为 6，独立 launch.bootstrapPath / SSH helper 必须更新"
+        "说明 PTC PROGRAM_PROTOCOL_VERSION 从 5 升为 6，独立 launch.bootstrapPath / SSH helper 必须更新",
+        "补充自定义 retainsState PtcRuntime 在环境永久失效时通过 ptc-runtime/state-lost / reportStateLoss(owner) 通知状态丢失"
       ]
     },
     {
@@ -564,6 +566,148 @@
         "说明无效 JSON/非对象工具参数的错误码改为 INVALID_TOOL_ARGUMENTS 而非 MALFORMED_RESPONSE",
         "默认 normal retry policy 会重试 INVALID_TOOL_ARGUMENTS，但显式 retryableCodes 列表不会自动增加",
         "以精确版本升级指南为依据，避免将新错误码应用于仍运行 RC5 的进程"
+      ]
+    },
+    {
+      "id": 51,
+      "name": "dsh-sessiondata-library-vs-provider",
+      "prompt": "我在 DSH 0.3.0-rc.1 profile 中加了 @deepseek-ai/dsh-session-data row，但 ctx.sessionData 仍然不可用。生产和测试中应挂载哪个 provider？",
+      "assertions": [
+        "明确 @deepseek-ai/dsh-session-data 是 package-library，没有 Cordis plugin row，只定义抽象 service/types",
+        "生产持久化组合挂载 @deepseek-ai/dsh-session-data-persisted，其插件根入口导出 PersistedSessionDataService",
+        "同时挂载 @deepseek-ai/dsh-session-store 提供 ctx.sessions，并配置实际 sessionPersistence backend",
+        "纯内存测试可挂载 @deepseek-ai/dsh-agent-loop-testkit 的 MemorySessionDataService；它不支持打开持久化 Session",
+        "sessionData provider 必须在 dsh-session-projection 之前可用",
+        "引用 RC1 tag 下 SessionData、persisted provider 和 testkit 三个官方 README"
+      ]
+    },
+    {
+      "id": 52,
+      "name": "dsh-projection-stopped-unit-errors",
+      "prompt": "我的 DSH 0.3.0-rc.1 projection unit 的 apply 在一个事件抛错，是否会让所有 Session projection 读取都失败？",
+      "assertions": [
+        "说明该 unit 只停止在已接受事件的前缀，其它 key 继续驱动",
+        "说明 ProjectionSnapshot.meta[key].error 和顶层 error 如何报告停止",
+        "说明需要 fail-fast 的调用方应在读取后显式 throw snapshot.error",
+        "说明 handle.stateOf/readerFor 仍会抛该错误，header-only cache read 不报告停止",
+        "检查点行保留停止 seq，恢复时按 stateSchema/version/log-fold 合法性逐 key 接纳或从 init 重算"
+      ]
+    },
+    {
+      "id": 53,
+      "name": "dsh-projection-publication-watermark",
+      "prompt": "我升级到 DSH 0.3.0-rc.1 后，session.append 批量写入事件时 projection listener 为什么只收到一帧？",
+      "assertions": [
+        "说明一个 append batch 只发布最后一个事件 seq 对应的一帧最终值",
+        "说明 seq 是投影值反映到的 watermark",
+        "说明 client-visible unit 首次遇到事件时会发布初始视图，即使状态未变化",
+        "更新逐事件帧数测试与订阅者逻辑，不把 host-only units 当作 client frames",
+        "引用 session-projection-publication 的精确 tag 升级指南"
+      ]
+    },
+    {
+      "id": 54,
+      "name": "dsh-ptc-runtime-state-lost-notice",
+      "prompt": "我实现了 retainsState: true 的自定义 PtcRuntime。release(agent) 返回后不再提示模型状态丢失，应该如何适配？",
+      "assertions": [
+        "说明 PtcToolRegistry.reset 不再仅因 release 成功就排入提醒",
+        "自定义环境永久失效时需要报告 ptc-runtime/state-lost",
+        "使用同一个 stateOwner 调用 this.reportStateLoss(owner)，且每个 owner 只报告一次",
+        "说明内置 Node provider 已发出该事件，但自定义 retainsState providers 需要自行迁移",
+        "引用精确 PTC state-loss 升级指南"
+      ]
+    },
+    {
+      "id": 55,
+      "name": "dsh-session-empty-seed-semantics",
+      "prompt": "DSH 0.3.0-rc.1 中 ctx.agents.create({ seed: [] }) 会不会在 seq 0 写入 session/end-seed？",
+      "assertions": [
+        "无 fork lineage 且 meta.isSeeded false/未设置时空 seed 与省略 seed 一样，日志保持空",
+        "不会写 seq 0 session/end-seed，后续事件 seq 相应前移",
+        "权限插件会把它视为新会话并记录配置的 defaultPreset",
+        "恢复会话和带 fork lineage 的子会话仍有自己的结束/继承标记语义",
+        "引用 session-empty-seed 精确 tag 升级指南"
+      ]
+    },
+    {
+      "id": 56,
+      "name": "dsh-web-slot-dom-root-migration",
+      "prompt": "升级 DSH RC1 后，自定义 Web 插件里的 slot CSS 使用直接子元素、兄弟选择器和 :empty，为什么不再命中？",
+      "assertions": [
+        "说明 Factory root、factory children、HOC children outlet 与 list item 分别新增 data-slot-factory/data-slot-factory-children/data-slot-children/data-slot-item 包装节点",
+        "提醒检查 >、+、~、firstElementChild、parentElement 与 :empty selector",
+        "说明 display: contents 不代表有布局盒",
+        "按实际插件涉及的 Factory/list/HOC slot 读取对应精确 tag guide，不臆造统一 selector 替换"
+      ]
+    },
+    {
+      "id": 57,
+      "name": "dsh-react19-and-standard-slot-props",
+      "prompt": "我维护 DSH RC1 Web UI 插件，手工创建 GlobalStandardProps 并依赖 React 18 / 自己的主题 hook。迁移时要改什么？",
+      "assertions": [
+        "说明浏览器模块运行 React 19.3，不支持插件打包的 React 18 副本",
+        "说明 react/react-dom 与 @types/react/@types/react-dom 的目标版本范围",
+        "说明标准 props 需使用 useTheme/useMediaQuery/useMobile 与 renderer document hooks",
+        "响应式 hooks 要求 uiResponsive provider，主题使用 ui-theme 提供的标准 useTheme，不保留私有 theme source",
+        "引用 React19、responsive-standard-props、theme-standard-prop 官方精确 tag guides"
+      ]
+    },
+    {
+      "id": 58,
+      "name": "dsh-client-conversation-and-panel-api",
+      "prompt": "我的 DSH 客户端插件监听 ctx.sessionActivities，注册 Conversation View 时 focus 还是字符串。RC1 有什么迁移？",
+      "assertions": [
+        "ctx.sessionActivities.registerSource 改为 ctx.sessionPanelActivities.register",
+        "更新 SessionActivitySource/Status 及 activity item 类型到 SessionPanelActivity / SessionPanelActivityItemStatus 等新类型",
+        "ConversationViewRequest.focus 改成 kind-discriminated ConversationFocus，并在 View Definition 的 accepts 声明支持的 kind",
+        "移除对已删除 panel internal component prop type re-exports 的依赖",
+        "引用 session-panel-activities-api 与 conversation-focus-kinds 精确 tag guides"
+      ]
+    },
+    {
+      "id": 59,
+      "name": "dsh-custom-headless-preset-and-working-directory",
+      "prompt": "我有不基于内置 dsh-headless 的 profile，还使用 --session-id 恢复历史会话。RC1 中 preset 和 working-directory 上下文需要注意什么？",
+      "assertions": [
+        "自定义 profile 要挂载 agent-preset-registry 才能检查已保存 preset",
+        "需要自给依赖时使用 @deepseek-ai/dsh-agent-preset-registry row",
+        "dsh-working-directory 不再负责 system prompt 的 Current working directory 文本和每次请求前检查",
+        "新增 dsh-working-directory-context 插件提供该上下文，base/sdk-minimal 已配好，自定义 roster 要按需挂载",
+        "区分这些迁移与 npm 根包 next 仍停留 RC5 时的版本边界"
+      ]
+    },
+    {
+      "id": 60,
+      "name": "dsh-session-projection-cache-title-migration",
+      "prompt": "我的 RC1 插件仍调用 ctx.sessionProjectionCache.cachedPredecessorTitle(header)，应该改成什么？",
+      "assertions": [
+        "说明 cachedPredecessorTitle 已删除",
+        "改用 ctx.sessionProjections.getProjectionsFromCache(header, ['title'], { acceptLowerFormatVersion: true })",
+        "说明默认只接受相同 Session format，true 允许较低格式，较高格式永不接受",
+        "说明这是 zero-I/O cache row decode，不会打开 Session event log",
+        "引用 projection-cache-cached-snapshot-options 精确 tag guide"
+      ]
+    },
+    {
+      "id": 61,
+      "name": "dsh-headless-preset-registry-row",
+      "prompt": "我用自定义 headless profile 通过 --session-id 恢复会话时，新版提示找不到已保存的 Agent preset。需要启用什么？",
+      "assertions": [
+        "启用已有 agent-preset-registry row，或将 @deepseek-ai/dsh-agent-preset-registry 插入自定义 profile",
+        "说明这是恢复 Session preset 选择所需的服务，不代表必须设置默认 preset",
+        "内置 dsh-headless bundle 已加载该注册表，自定义 profile 才需要补齐",
+        "引用 headless-session-preset 精确 tag guide"
+      ]
+    },
+    {
+      "id": 62,
+      "name": "dsh-general-settings-group-slot-migration",
+      "prompt": "我用 settings.general.item 覆盖内置 permission 行，升级后它显示成了第二个普通行。为什么？",
+      "assertions": [
+        "说明若干内置 Settings 行已移入分组拥有的 slot，旧 settings.general.item contribution 不再遮蔽这些行",
+        "按 permission 等具体 row ID 把目标 slot 更新为 settings.general.group.display.item 等对应 slot",
+        "PropsRuntime 类型应改为分组 slot 的 PropsRuntime，不能臆造 groupId 属性",
+        "引用 general-settings-group-slots 精确 tag guide"
       ]
     }
   ]
