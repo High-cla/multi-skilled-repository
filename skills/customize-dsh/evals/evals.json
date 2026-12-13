@@ -868,6 +868,54 @@
         "style package isolation 时不应依赖 caller 的容器 CSS 穿透",
         "引用 slot-class-name-props 精确 RC1 guide"
       ]
+    },
+    {
+      "id": 76,
+      "name": "dsh-cua-system-input-and-helper-auth",
+      "prompt": "我开发 DSH CUA 插件，RC1 中 useSystemInput 调用被拒绝，而且 Windows getApp 的 authorization.persistable 有时缺失。应如何适配？",
+      "assertions": [
+        "省略 blockSystemInput 的 macOS/Windows profile 默认禁止显式系统输入，useSystemInput 参数不暴露且程序传入会先拒绝",
+        "requireSystemInputApproval false 不绕过默认系统输入禁用",
+        "native getApp 回复可省略 authorization.persistable，自定义客户端不得假定字段总存在",
+        "helperPath 配置下要让 Host 与对应平台 helper 成对升级",
+        "引用 cua-system-input-default 与 cua-application-authorization"
+      ]
+    },
+    {
+      "id": 77,
+      "name": "dsh-cua-partial-observation-and-window-activity",
+      "prompt": "我的 Windows CUA 适配器只读取 tree/truncated；RC1 返回 hasUnreadableElements，且 macOS 窗口交互默认也变了，应该怎么处理？",
+      "assertions": [
+        "getState 新增 hasUnreadableElements，true 时 tree 中含无 ID sentinel 标记",
+        "hasUnreadableElements 与数量/深度上限的 truncated 是独立状态",
+        "Windows USER_ACTIVE/DESKTOP_QUEUE_TIMEOUT/INPUT_GAP_TIMEOUT 表示本次动作尚未改变桌面",
+        "macOS recentActivityWindowMs 默认 30000ms，平台 show/other-spaces/obscured-window 行为应按专门 guide 适配",
+        "引用 CUA platform guide 并按目标平台区分，不将平台错误码混为通用失败"
+      ]
+    },
+    {
+      "id": 78,
+      "name": "dsh-deepseek-chat-import-retired-bundle",
+      "prompt": "我有自定义 profile 依赖 @deepseek-ai/dsh-deepseek-chat-import bundle；RC1 升级后为什么 plugin manager 不再显示它？",
+      "assertions": [
+        "说明该包已移除 bundle 角色，dsh-web-app 在 Web/Desktop profiles 中直接挂载同一功能行",
+        "不含 dsh-web-app 且仍需此功能的组合需显式插入 deepseek-chat-import row",
+        "导入请求的 archive 字节改成 archiveFd 文件描述符，UploadRouteHandler.import 也接收 FD",
+        "该行新增 stagingDirectory；整份 config patch 必须保留该字段",
+        "引用 deepseek-chat-import-bundle-retired 精确 RC1 guide"
+      ]
+    },
+    {
+      "id": 79,
+      "name": "dsh-voice-input-and-desktop-channel-defaults",
+      "prompt": "我启用了 DSH 语音输入 bundle，并将 Desktop 更新渠道留作 nightly。RC1 升级后默认行为有什么变化？",
+      "assertions": [
+        "语音输入 defaultProvider 改为 auto，autoOrder deepseek-asr 优先、sensevoice-local 兜底",
+        "存在 DeepSeek 账号/API Key 时录音会发送到云端计费；要留在本地需显式设 sensevoice-local",
+        "无版本 settings.json 中旧 nightly 偏好会迁移为 stable，未解锁前渠道选择隐藏",
+        "nightly 需通过设置中显式解锁并持久化 channelUnlocked",
+        "引用 voice-input-cloud-default 和 desktop-channel-convergence"
+      ]
     }
   ]
 }
