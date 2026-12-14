@@ -415,7 +415,7 @@ export function apply(ctx: Context) {
 - 实验性 `@deepseek-ai/dsh-client-ui-rewind` bundle、`ctx.rewind` 与 `rewind` Remote 已在后续版本移除；仍装有该 bundle/patch row 的 profile 需按升级指南删除。历史 `origin: 'rewind'` Session 仍可作为普通 Session 读取。
 - 参考：[cordis host providers migration](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/cordis-inspect-providers-host-runner/guide.zh.md)、[rewind removal](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.3.0-alpha.1/client-ui-rewind-removed/guide.zh.md)。
 
-**适用边界再次强调**：以上是 GitHub `dsh-v0.3.0-rc.1` tag 的前向迁移说明；在本次核验时根包 npm `@deepseek-ai/dsh@next` 仍为 `0.2.2-rc.5`。当前用户若仍运行 RC5，应使用旧的 ToolExecutor / Session 等契约，不得预先套用 RC1 的 breaking changes；只有根包 `next` 实际前进且本地 CLI 版本确认升级后，才应用对应迁移。
+**适用边界再次强调**：以上是 GitHub `dsh-v0.3.0-rc.1` tag 的前向迁移说明。截至 2026-12-13，npm 根包 `@deepseek-ai/dsh@next` 已指向 RC1，而 `latest` 仍为 RC5。当前用户若本机实际仍运行 RC5，应使用旧的 ToolExecutor / Session 等契约，不得预先套用 RC1 的 breaking changes；应先核实当前 CLI 真实版本和安装来源，再选择对应迁移路径。
 
 ## 0.3.0-rc.1 RC 快照与 npm next 渠道边界（2026-12-13 核验）
 
@@ -436,6 +436,6 @@ export function apply(ctx: Context) {
 
 - **Remote / Forge / Subagent / Client 迁移**：RC1 还更改 `models.*` 与 `desktopFiles.*` Remote namespace、Forge provider 的 host/viewer query/summary 类型、本地 subagent 的 `continuable` 声明、Chat node 的 `usePresentation`，并移除 `conversation.session.panel.indicator`。详细字段与迁移代码见 `references/PLUGIN-DEVELOPMENT.md` 的 RC-to-RC 扩展契约章节。
 - **持久化与模型目录**：使用 SQLite Session persistence 的 profile 应检查 `frameEvents` 移除和 schema 1→3 首次打开升级；自定义 pi-ai route / `modelOverrides` 则核对 RC1 的请求默认值和模型目录变更。
-- **Node.js CLI 运行时边界**：`0.2.2-rc.5` 的 `apps/cli/package.json` 声明 `node: >=24.9.0`；`0.3.0-rc.1` 改为 `node: ^24.22.3 || >=26.13.1`。这是明确的 RC-to-RC 兼容性变化；只有在运行的主入口包确实升级到 `0.3.0-rc.1` 后才按新 engine 检查，不能把该要求套用到仍为 `0.2.2-rc.5` 的 `@deepseek-ai/dsh@next`。来源：[RC5 manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/apps/cli/package.json)、[RC1 manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/cli/package.json)。
+- **Node.js CLI 运行时边界**：`0.2.2-rc.5` 的 `apps/cli/package.json` 声明 `node: >=24.9.0`；`0.3.0-rc.1` 改为 `node: ^24.22.3 || >=26.13.1`。这是明确的 RC-to-RC 兼容性变化；新安装/显式选择 npm 根包 `next` 当前解析到 RC1，但已存在的机器可能仍运行 RC5 或更早版本。必须依据实际 CLI 版本选择 engine，不能把 RC1 范围套用到真实运行 RC5 的安装，也不能再把 RC5 说成当前 `next`。来源：[npm root package metadata](https://registry.npmjs.org/@deepseek-ai/dsh)、[RC5 manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/apps/cli/package.json)、[RC1 manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/cli/package.json)。
 
 迁移时应先检查 `docs/upgrade-guide/v0.2.3-alpha.4/` 中对应升级指南、当前包 README 与 `docs/config-catalog.zh.md`，再执行 typecheck、插件测试及隔离 profile smoke test。0.3.0-rc.1 不能无条件覆盖用户的 0.2.x 安装；旧版本字段和行为继续按各自版本资料判断。针对 `@deepseek-ai/dsh@next`，registry 当前解析到 RC1；但已安装环境可能仍固定在 `0.2.2-rc.5` 或更早版本，必须先读取真实可执行文件的 `dsh --version` 并确认包来源，再选择契约。
