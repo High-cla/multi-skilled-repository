@@ -50,6 +50,20 @@
 ---
 ## DSH 官方资料
 
+## 官方版本与迁移导航（2026-12-13 核验）
+
+- [上游 `dsh-doc` 技能入口](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/SKILL.md)：官方 DSH 事实检索总入口，要求读取实际安装版本的 docs/package source，并根据任务沿导航表继续读取 reference。
+- [上游 `dsh-doc/references/locate-docs.md`](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/references/locate-docs.md)：定位实际运行安装、Desktop app.asar、npm 安装或 source checkout；明确 DSH_PROFILE_DIR 不是安装根目录，profile node_modules 里的包也不一定代表正在运行的版本。
+- [上游 `dsh-doc/references/dsh-version.md`](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/references/dsh-version.md)：在声明 engines.dsh 前读取运行时版本；完整保留 prerelease 后缀，并注意 engines.dsh 存在时优先决定兼容性。
+- [上游 `dsh-doc/references/host-plugin.md`](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/references/host-plugin.md)：当前 Host 插件 manifest、资源、locale、Config 与导出契约入口；旧 cordis-plugin-development skill 已并入 dsh-doc 导航。
+- [上游 `dsh-doc/references/upgrading.md`](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/references/upgrading.md)：定义精确起始版本、目标版本、受影响 surface、相邻迁移目录及 source checkout 的核对方式。特别注意 `upgrade-guide/v<T>/` 中的 T 是**离开的版本**，不是目标版本；从 vA 到 vB 读取 vA 至 vB 之前的目录。未发布 checkout 还需检查其自身版本目录的变更。
+- [上游 `dsh-doc/references/compositions.md`](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/references/compositions.md) 与 [packages.md](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/references/packages.md)：当前 agent preset、Loader composition、可挂载包列表和包查找路线。
+- [上游 `dsh-upgrade-plugin` 技能](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-upgrade-plugin/SKILL.md)：区分 stale `engines.dsh` 声明与 API surface 真正变化；禁止直接改 registry 安装的 profile `node_modules` 副本，并要求变更后重新查询插件状态、做实际操作验证。
+- [版本全覆盖索引](VERSION-COVERAGE.md)：本技能仓库维护的 DSH Release/tag/persistence-only 历史/upgrade-guide 目录索引。版本数字清单不是 API 兼容性矩阵；每次回答仍须选择适用 guide 并回到目标 tag 的包 README、配置目录、源码与测试。
+- [官方历史 Session persistence release archive](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/persistence-changes/releases/README.md)：仅用于追踪历史 Session 格式/root/type 变化；该 archive 明确说明其重建是近似记录，不构成完整产品发布历史或运行时兼容性证明。
+- [GitHub Releases](https://github.com/deepseek-ai/deepseek-harness/releases) / [npm root package metadata](https://registry.npmjs.org/@deepseek-ai/dsh)：分别用于发现源码候选和核验实际 CLI distribution channel；不要把 GitHub 最新 tag、master HEAD、npm 子包 tag 或 `latest/next` 任一项单独等同于本机安装版本。
+
+
 ### 配置与启动
 
 - [配置目录（英文，生成文件）](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/config-catalog.md) · [配置目录（中文，生成文件）](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/config-catalog.zh.md) — 每个 package 可配置字段、类型、默认值、注入服务和声明源码。生成文件应由仓库脚本维护，不要手工修改。
@@ -226,19 +240,19 @@ dsh --profile <name> --dump-config-schema
 - 文件修改、工具执行器、条件工具、Plugin Manager 与 subpath metadata 的 0.2.2-rc.1 既有结论继续适用；本次没有证据表明应扩大或改写其版本边界。
 
 
-## 2026-12-12：0.3.0-rc.1 GitHub RC 与 npm next 渠道核验
+## 2026-12-13：0.3.0-rc.1 GitHub RC 与 npm dist-tag 核验
 
-本次以 DSH 主入口包 `@deepseek-ai/dsh` 的 npm `next` dist-tag 作为当前用户渠道基线，并用 GitHub 发布 tag 核验源码；GitHub `master` 仅用于发现资料，不等于用户安装版本。官方仓库没有 Git 分支 `next`，`next` 是 npm dist-tag：DSH release family 将 `alpha` / `canary` 预发布版本分别发布到对应标签，其他 prerelease（包括 `rc`）发布到 `next`，稳定版本进入 `latest`。
+本次以 DSH 主入口包 `@deepseek-ai/dsh` 的实时 npm dist-tag 与 GitHub 发布 tag 双向核验；GitHub `master` 仅用于发现资料，不等于用户安装版本。官方仓库没有 Git 分支 `next`，`next` 是 npm dist-tag：DSH release family 将 `alpha` / `canary` 预发布版本分别发布到对应标签，其他 prerelease（包括 `rc`）发布到 `next`，稳定版本进入 `latest`。registry 标签只代表新安装/显式更新的解析渠道，不证明现有机器已更新。
 
-2026-12-12 核验结果：
+2026-12-13 核验结果：
 
 - GitHub 的 `dsh-v0.3.0-rc.1` tag 指向 commit [`bb6cdc38265d7e445b9ae6e18ff025cc918a9b87`](https://github.com/deepseek-ai/deepseek-harness/commit/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87)，并已有 [`v0.3.0-rc.1` GitHub Pre-release](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1)。Release notes 说明这是 0.3.0 系列首个候选版，汇总自 `v0.2.2-rc.5` 以来的主要变化；不属于 stable。
-- npm [`@deepseek-ai/dsh` 版本与 dist-tags](https://www.npmjs.com/package/@deepseek-ai/dsh?activeTab=versions) 当时仍显示主入口包 `next = 0.2.2-rc.5`（`latest` 亦为该版本）。GitHub RC1 源码候选和主入口 npm `next` 因而存在发布时点差异；本次不将 RC1 API 变化作为当前 `@deepseek-ai/dsh@next` 用户的默认行为。子包可有独立 dist-tag，不能用任意 `@deepseek-ai/dsh-*` 子包版本代替 CLI 主入口版本。
+- npm [`@deepseek-ai/dsh` 实时 registry metadata](https://registry.npmjs.org/@deepseek-ai/dsh) 与 [npm 版本页](https://www.npmjs.com/package/@deepseek-ai/dsh?activeTab=versions) 当前显示主入口包 `next=0.3.0-rc.1`、`latest=0.2.2-rc.5`、`alpha=0.3.0-alpha.1`。GitHub RC1 与 npm 根包 `next` 已对齐；但现存安装仍可能被锁定在旧版本，必须检查真实运行时。子包可有独立 dist-tag，不能用任意 `@deepseek-ai/dsh-*` 子包版本代替 CLI 主入口版本。
 - RC1 根/CLI 源码版本为 `0.3.0-rc.1`。CLI Node engine 从 RC5 的 `>=24.9.0` 改为 RC1 的 `^24.22.3 || >=26.13.1`；这是 RC-to-RC 的真实兼容性变化，但只对安装/运行 RC1 的 CLI 生效。
 
 | 主题 | 官方资料 | 用途与版本边界 |
 |---|---|---|
-| RC1 发布记录 | [v0.3.0-rc.1 GitHub Pre-release](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1) | 确认预发布状态及自 v0.2.2-rc.5 以来的变更范围；不代表 npm 主入口 `next` 已切换。 |
+| RC1 发布记录 | [v0.3.0-rc.1 GitHub Pre-release](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1) | 确认预发布状态及自 v0.2.2-rc.5 以来的变更范围；npm 根包 `next` 现已指向 RC1，但这不证明现有安装已升级。 |
 | RC1 源码快照 | [tag `dsh-v0.3.0-rc.1`](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.3.0-rc.1) / [tag commit](https://github.com/deepseek-ai/deepseek-harness/commit/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87) | 精确读取 RC1 的源码、README、配置 schema、生成 catalog 与测试；不要用浮动 master 代替。 |
 | `next` 分发规则 | [`scripts/release/families.ts` at RC1](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/scripts/release/families.ts) | DSH 家族的 alpha/canary 使用独立 dist-tag；其他 prerelease（含 rc）进入 `next`；stable 默认进入 `latest`。 |
 | 主入口实际版本 | [npm `@deepseek-ai/dsh` versions](https://www.npmjs.com/package/@deepseek-ai/dsh?activeTab=versions) | 检查 CLI 主入口包的 `next` 和 `latest`；不能把 GitHub tag 或子包 tag 当作此包的已发布版本。 |
@@ -281,7 +295,7 @@ dsh --profile <name> --dump-config-schema
 | Plugin Market Git sources | [plugin-market README](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/boot/plugin-market/README.zh.md) / [UI market README](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/client/ui-plugin-market/README.zh.md) / [index validator](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/util/plugin-market-index/README.zh.md) | Git index address、path/ref/private credentials、partial clone、trust & access boundaries. |
 | MCP connector pattern | [connector package map](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/connector/README.zh.md) / [Linear connector](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/connector/linear/README.zh.md) / [MCP manager](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/mcp/mcp-manager/README.zh.md) | 第一方 MCP connector 的 server 注册、OAuth/grant 与账号 UI 样例；仅适用提供相应 Host services 的组合。 |
 
-以上升级指南虽然分布在 `v0.2.3-alpha.1` 至 `v0.3.0-alpha.1` 子目录，但每个文件均从 `dsh-v0.3.0-rc.1` 精确 tag 读取；目录名表示功能变更最初进入上游时的开发版本，不代表 RC1 本身的版本号。若 npm 主入口 `next` 仍为 RC5，RC1 文档只作候选前向参考。
+以上升级指南虽然分布在 `v0.2.3-alpha.1` 至 `v0.3.0-alpha.1` 子目录，但每个文件均从 `dsh-v0.3.0-rc.1` 精确 tag 读取；目录名表示功能变更最初进入上游时的开发版本，不代表 RC1 本身的版本号。若本机实际版本仍为 RC5，RC1 文档只作候选前向参考；npm 根包 `next` 当前指向 RC1。
 
 | SessionData provider 与 package role | [dsh-session-data README](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/core/session-data/README.zh.md) / [persisted provider README](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/session/session-data-persisted/README.zh.md) / [agent-loop testkit README](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/test-support/agent-loop-testkit/README.zh.md) | `dsh-session-data` 是 library、没有插件行；生产 provider 是 `dsh-session-data-persisted`；测试内存 provider 是 `MemorySessionDataService`。 |
 | Session Store 与 Session construction | [session-store-package](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.3/session-store-package/guide.zh.md) / [session-construction-data](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.3/session-construction-data/guide.zh.md) / [session-data-package](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.3/session-data-package/guide.zh.md) | `dsh-session` 变为 library，`dsh-session-store` 提供 `ctx.sessions`；构造/fork 改用 `ctx.sessionData` 且 boundary 显式。 |
@@ -308,4 +322,4 @@ dsh --profile <name> --dump-config-schema
 | CUA macOS / Windows interaction | [show](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/cua-macos-show/guide.zh.md) / [other spaces](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.3/cua-macos-other-spaces/guide.zh.md) / [obscured windows](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.3/cua-macos-window-obscured/guide.zh.md) / [foreground input](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.3/macos-cua-foreground-input/guide.zh.md) / [window watches](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.4/cua-macos-window-watches/guide.zh.md) / [Windows user active](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.4/cua-windows-user-active/guide.zh.md) | 平台相关 show/activate/observation、其他桌面与被遮挡窗口、输入活动和窗口提醒时限。 |
 | 可选 Bundle 与 Desktop 行为 | [DeepSeek import retired](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.4/deepseek-chat-import-bundle-retired/guide.zh.md) / [voice input cloud default](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/voice-input-cloud-default/guide.zh.md) / [Desktop channel convergence](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/desktop-channel-convergence/guide.zh.md) / [public develop channel](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.3/desktop-three-channels/guide.zh.md) / [app cast frame rate](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.4/app-cast-frame-rate/guide.zh.md) | 导入 bundle 角色退役、语音转录默认改为云端优先、Desktop stable/develop/nightly 渠道模型与投屏帧率变化。 |
 | Session Panel indicator history | [earlier indicator support](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/session-panel-indicators/guide.zh.md) / [later removal](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.3/session-panel-indicator-removed/guide.zh.md) | 较早 alpha 曾加入角标；随后 RC1 删除该 slot。请按后续移除指南，不要使用旧 registration API。 |
-本次没有找到名为 `next` 的 Git 分支；这里的 next 专指 npm dist-tag。也没有找到单独命名为 `v0.3.0-rc.1` 的升级指南目录：Agent / Session 的技术迁移指南保留在 `v0.2.3-alpha.4` 路径，但其文件内容已在 RC1 tag 中读取。以后若根包 npm `next` 前进到新 RC，应以新主入口包版本、对应 `dsh-v<version>` tag 和该 tag 的原始资料重新核验；未发布到根包 `next` 的候选变更只作为待跟踪，不提前改写当前 `next` 的通用规则。
+本次没有找到名为 `next` 的 Git 分支；这里的 next 专指 npm dist-tag。也没有找到单独命名为 `v0.3.0-rc.1` 的升级指南目录：Agent / Session 的技术迁移指南保留在 `v0.2.3-alpha.4` 路径，但其文件内容已在 RC1 tag 中读取。根包 npm `next` 当前已前进至 RC1；以后每次核验仍须同时读取根包 dist-tag、本机运行版本、对应 `dsh-v<version>` tag 和 tag 原始资料。未发布到根包 `next` 的候选变更只作为待跟踪，不提前改写当前运行契约。

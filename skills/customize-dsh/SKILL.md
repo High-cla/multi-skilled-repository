@@ -9,7 +9,7 @@ DSH 是"万物皆可插件"的宿主：配置严格校验，格式错误会导�
 
 ## 历史版本参考：0.2.2-rc.2（预发布快照，不代表当前 next）
 
-截至 2026-12-12，本技能核验的用户渠道是 npm 主入口包 `@deepseek-ai/dsh@next`，版本为 `0.2.2-rc.5`；`latest` 当时也指向 `0.2.2-rc.5`。GitHub 已有 `dsh-v0.3.0-rc.1` Pre-release，但尚未成为根 CLI 包的 `next`。本段记录的 `0.2.2-rc.2` 仅是 2026-11-13 的历史快照：当时 master HEAD 为 [e8f7b93a344964de3dca1ace9e72b6e4d6de87cb](https://github.com/deepseek-ai/deepseek-harness/commit/e8f7b93a344964de3dca1ace9e72b6e4d6de87cb)，CLI 源码版本 `0.2.2-rc.2`，官方 [v0.2.2-rc.2 release](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.2-rc.2) 为 Pre-release 而非 stable。该历史 CLI 要求 Node.js `>=24.9.0`；npm/source CLI 和显式 Node runtime SDK 需核对运行时，打包 Desktop 与自带可执行文件的 SDK 使用随包运行时。不要把这条历史记录当作当前版本基线。
+截至 **2026-12-13**，npm 主入口包 `@deepseek-ai/dsh` 的实时 dist-tag 为：`next=0.3.0-rc.1`、`latest=0.2.2-rc.5`、`alpha=0.3.0-alpha.1`。GitHub `dsh-v0.3.0-rc.1` 已是 npm 根包的 `next`，但仍是 **Pre-release**，不是 stable；`latest` 仍为 RC5。该值只说明当前 registry tag，不证明某台机器已升级：对现有安装必须先确认实际 `dsh --version`、可执行文件路径、包解析位置和 lockfile，不能把 registry 的 `next` 自动当成本机运行版本。本段记录的 `0.2.2-rc.2` 仅是 2026-11-13 的历史快照：当时 master HEAD 为 [e8f7b93a344964de3dca1ace9e72b6e4d6de87cb](https://github.com/deepseek-ai/deepseek-harness/commit/e8f7b93a344964de3dca1ace9e72b6e4d6de87cb)，CLI 源码版本 `0.2.2-rc.2`，官方 [v0.2.2-rc.2 release](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.2-rc.2) 为 Pre-release 而非 stable。该历史 CLI 要求 Node.js `>=24.9.0`；npm/source CLI 和显式 Node runtime SDK 需核对运行时，打包 Desktop 与自带可执行文件的 SDK 使用随包运行时。不要把这条历史记录当作当前版本基线。
 
 0.2.2-rc.1 及后续上游快照的关键边界：
 
@@ -23,11 +23,18 @@ DSH 是"万物皆可插件"的宿主：配置严格校验，格式错误会导�
 
 ## 权威参考
 
+## 版本化资料与迁移路线
+
+- **完整版本覆盖索引**：[`references/VERSION-COVERAGE.md`](references/VERSION-COVERAGE.md)，记录 GitHub Release/tag、历史 persistence-only 版本、官方升级指南目录和 npm 根包 dist-tag 的核验快照。
+- **官方 DSH 文档技能**：[上游 `dsh-doc/SKILL.md`](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/SKILL.md)。它要求以当前安装版本的文档和包源码为准，并按任务继续读取对应 reference；不要只凭浮动 master 或本技能摘要回答。定位实际安装与源码树读 [locate-docs.md](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/references/locate-docs.md)；写 engines.dsh 前读 [dsh-version.md](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/references/dsh-version.md)。
+- **官方升级插件技能**：[上游 `dsh-upgrade-plugin/SKILL.md`](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-upgrade-plugin/SKILL.md)。用于判断插件因 `engines.dsh` 被拒绝时，是版本声明陈旧还是实际 API surface 已变；不能修补 registry 安装的 `node_modules` 副本。
+- **逐版本升级指南选择规则**：[上游 `dsh-doc/references/upgrading.md`](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/references/upgrading.md)。升级时必须确认精确起始版本、目标版本和插件实际触及的配置/服务/事件/slot/命令/持久化数据；按相邻版本顺序读取 `vA` 至 `vB` 之前的指南，不能把目录名误认为目标版本。对未发布 checkout，还要检查其自身版本目录内的指南是否已应用。完整规则与版本清单见 VERSION-COVERAGE.md。
+
 定制前先查权威资料，不要凭记忆猜字段：
 
 - **配置目录（所有包的可配字段与默认值）**：<https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/config-catalog.md>（按 `@deepseek-ai/dsh-*` 包分节）
 - **权威来源与决策索引（建议先读对应摘要）**：[`references/AUTHORITATIVE-SOURCES.md`](references/AUTHORITATIVE-SOURCES.md)，先按“决策摘要”将任务映射到首选资料，再按证据优先级核实目标版本、有效 profile 和运行时行为；下方按主题列出官方文档、源码与版本差异。
-- **插件开发/打包/发布专项参考**：[`references/PLUGIN-DEVELOPMENT.md`](references/PLUGIN-DEVELOPMENT.md)。先看开头“快速决策摘要”选择 Skill、MCP、纯 Cordis、Bundle、Web 双端或 Profile，再按任务路线阅读对应章节；涉及 Git/npm 安装、发布与兼容性验证时仍须回查用户实际安装版本。
+- **插件开发/打包/发布专项参考**：[`references/PLUGIN-DEVELOPMENT.md`](references/PLUGIN-DEVELOPMENT.md)。先看开头“快速决策摘要”选择 Skill、MCP、纯 Cordis、Bundle、Web 双端或 Profile，再按任务路线阅读对应章节；涉及 Git/npm 安装、发布与兼容性验证时仍须回查用户实际安装版本。上游 Host 插件 manifest、locale、icon、Config 和资源契约以新版 [dsh-doc/references/host-plugin.md](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/references/host-plugin.md) 为准；旧 cordis-plugin-development skill 已并入 dsh-doc 导航。
 - **profile / patch / bundle 分层**：`packages/boot/app-boot/README.md#Profiles`、`apps/cli/reference/README.zh.md`
 - **CLI 当前行为**：[`apps/cli/reference/README.zh.md`](https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/cli/reference/README.zh.md)；重点核对 `--from-default-profile`、`--dump-config-schema` 和 `dsh plugin` 的 profile 初始化/依赖管理语义。注意 `--from-default-profile` 会用模板全新副本替换目标 profile，连同已安装依赖与用户 patch 一起删除；执行前先备份整个 `$DSH_HOME/profiles/<name>/`。
 - **工具执行器迁移**：[`tool-executor-plugins`（旧版 mode → native/PTC executor）](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.1-rc.2/tool-executor-plugins/guide.zh.md)只适用于早期迁移；在 `0.2.3-alpha.2` / `0.3.0-rc.1`，继续升级还必须阅读 [ToolRegistry roots 迁移指南](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/tool-registry-roots/guide.zh.md)，核对包重命名、`setRoot()`、`AgentToolRegistry` 与移除的旧 API。
@@ -408,11 +415,11 @@ export function apply(ctx: Context) {
 - 实验性 `@deepseek-ai/dsh-client-ui-rewind` bundle、`ctx.rewind` 与 `rewind` Remote 已在后续版本移除；仍装有该 bundle/patch row 的 profile 需按升级指南删除。历史 `origin: 'rewind'` Session 仍可作为普通 Session 读取。
 - 参考：[cordis host providers migration](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/cordis-inspect-providers-host-runner/guide.zh.md)、[rewind removal](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.3.0-alpha.1/client-ui-rewind-removed/guide.zh.md)。
 
-**适用边界再次强调**：以上是 GitHub `dsh-v0.3.0-rc.1` tag 的前向迁移说明；在本次核验时根包 npm `@deepseek-ai/dsh@next` 仍为 `0.2.2-rc.5`。当前用户若仍运行 RC5，应使用旧的 ToolExecutor / Session 等契约，不得预先套用 RC1 的 breaking changes；只有根包 `next` 实际前进且本地 CLI 版本确认升级后，才应用对应迁移。
+**适用边界再次强调**：以上是 GitHub `dsh-v0.3.0-rc.1` tag 的前向迁移说明。截至 2026-12-13，npm 根包 `@deepseek-ai/dsh@next` 已指向 RC1，而 `latest` 仍为 RC5。当前用户若本机实际仍运行 RC5，应使用旧的 ToolExecutor / Session 等契约，不得预先套用 RC1 的 breaking changes；应先核实当前 CLI 真实版本和安装来源，再选择对应迁移路径。
 
-## 0.3.0-rc.1 RC 快照与 npm next 渠道边界（2026-12-12 核验）
+## 0.3.0-rc.1 RC 快照与 npm next 渠道边界（2026-12-13 核验）
 
-本节区分 GitHub RC 源码候选与用户经 npm `next` 实际安装的 DSH CLI。2026-12-12 核验：官方仓库默认分支仍为 `master`（未发现名为 `next` 的 Git 分支）；HEAD `bb6cdc38265d7e445b9ae6e18ff025cc918a9b87` 与 tag `dsh-v0.3.0-rc.1` 指向同一提交，GitHub Release `v0.3.0-rc.1` 已发布且标记为 **Pre-release**，release notes 明确称其汇总自 `v0.2.2-rc.5` 以来的主要变更。它是 RC，不是 stable。**但 npm 主入口包 `@deepseek-ai/dsh` 的版本页当时仍显示 `next`（同时 `latest`）为 `0.2.2-rc.5`**；不能因为 GitHub 已发布 RC1 就宣称用户安装 `@deepseek-ai/dsh@next` 已升级到 RC1，也不能用某个 `@deepseek-ai/dsh-*` 子包的 `next` 代替主入口包版本。上游 README 仍将项目标为 developer preview，并提示存在兼容性破坏变更。
+本节区分 GitHub RC 源码候选与用户经 npm `next` 实际安装的 DSH CLI。2026-12-13 核验：官方仓库默认分支仍为 `master`（未发现名为 `next` 的 Git 分支）；HEAD `bb6cdc38265d7e445b9ae6e18ff025cc918a9b87` 与 tag `dsh-v0.3.0-rc.1` 指向同一提交，GitHub Release `v0.3.0-rc.1` 于 2026-12-12 发布且标记为 **Pre-release**，release notes 明确称其汇总自 `v0.2.2-rc.5` 以来的主要变更。它是 RC，不是 stable。npm 主入口包 `@deepseek-ai/dsh` 的实时 dist-tag 为 `next=0.3.0-rc.1`、`latest=0.2.2-rc.5`、`alpha=0.3.0-alpha.1`；因此当前 registry 的 `next` 已前进到 RC1，但 `latest` 仍停留在 RC5。不能由 dist-tag 推断用户本机已升级，也不能用某个 `@deepseek-ai/dsh-*` 子包的版本代替 CLI 主入口包版本。上游 README 仍将项目标为 developer preview，并提示存在兼容性破坏变更。
 
 ### 0.3.0 版本线的插件迁移边界
 
@@ -429,6 +436,6 @@ export function apply(ctx: Context) {
 
 - **Remote / Forge / Subagent / Client 迁移**：RC1 还更改 `models.*` 与 `desktopFiles.*` Remote namespace、Forge provider 的 host/viewer query/summary 类型、本地 subagent 的 `continuable` 声明、Chat node 的 `usePresentation`，并移除 `conversation.session.panel.indicator`。详细字段与迁移代码见 `references/PLUGIN-DEVELOPMENT.md` 的 RC-to-RC 扩展契约章节。
 - **持久化与模型目录**：使用 SQLite Session persistence 的 profile 应检查 `frameEvents` 移除和 schema 1→3 首次打开升级；自定义 pi-ai route / `modelOverrides` 则核对 RC1 的请求默认值和模型目录变更。
-- **Node.js CLI 运行时边界**：`0.2.2-rc.5` 的 `apps/cli/package.json` 声明 `node: >=24.9.0`；`0.3.0-rc.1` 改为 `node: ^24.22.3 || >=26.13.1`。这是明确的 RC-to-RC 兼容性变化；只有在运行的主入口包确实升级到 `0.3.0-rc.1` 后才按新 engine 检查，不能把该要求套用到仍为 `0.2.2-rc.5` 的 `@deepseek-ai/dsh@next`。来源：[RC5 manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/apps/cli/package.json)、[RC1 manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/cli/package.json)。
+- **Node.js CLI 运行时边界**：`0.2.2-rc.5` 的 `apps/cli/package.json` 声明 `node: >=24.9.0`；`0.3.0-rc.1` 改为 `node: ^24.22.3 || >=26.13.1`。这是明确的 RC-to-RC 兼容性变化；新安装/显式选择 npm 根包 `next` 当前解析到 RC1，但已存在的机器可能仍运行 RC5 或更早版本。必须依据实际 CLI 版本选择 engine，不能把 RC1 范围套用到真实运行 RC5 的安装，也不能再把 RC5 说成当前 `next`。来源：[npm root package metadata](https://registry.npmjs.org/@deepseek-ai/dsh)、[RC5 manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/apps/cli/package.json)、[RC1 manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/cli/package.json)。
 
-迁移时应先检查 `docs/upgrade-guide/v0.2.3-alpha.4/` 中对应升级指南、当前包 README 与 `docs/config-catalog.zh.md`，再执行 typecheck、插件测试及隔离 profile smoke test。0.3.0-rc.1 不能无条件覆盖用户的 0.2.x 安装；旧版本字段和行为继续按各自版本资料判断。针对 `@deepseek-ai/dsh@next`，先读取 npm 主入口包当前 dist-tag 与运行时 `dsh --version`；若仍为 `0.2.2-rc.5`，应继续沿用该版本契约。
+迁移时应先检查 `docs/upgrade-guide/v0.2.3-alpha.4/` 中对应升级指南、当前包 README 与 `docs/config-catalog.zh.md`，再执行 typecheck、插件测试及隔离 profile smoke test。0.3.0-rc.1 不能无条件覆盖用户的 0.2.x 安装；旧版本字段和行为继续按各自版本资料判断。针对 `@deepseek-ai/dsh@next`，registry 当前解析到 RC1；但已安装环境可能仍固定在 `0.2.2-rc.5` 或更早版本，必须先读取真实可执行文件的 `dsh --version` 并确认包来源，再选择契约。
