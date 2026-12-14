@@ -79,7 +79,9 @@ Plugin Manager / Settings 可从导出的 locale JSON 读取 `meta.title`、`met
 
 **Subpath 插件不是 package-root 插件**：例如 `my-plugins/search` 不会读取 package.json，也不继承包根的 name/description/icon；需导出 `./search/locale/*.json` 与 `./search/icon`。图标仅支持 SVG、PNG、JPEG、WebP，最大 256 KiB，必须留在包内；绝对路径、URL 与逃出包目录的 symlink 会被拒绝。升级到该版本时，不能再依赖 subpath 插件读取 package.json 元数据。完成后在英文与目标语言分别验证标题、描述、每行图标和诊断，不要仅凭安装成功宣称 UI 展示正常。
 
-官方规范与例子：[Host plugin metadata reference](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/cordis-plugin-development/references/host-plugin.md)。
+bundle 还可通过 locale 中的 `meta.detail` 指向包内 Markdown 详情文档；这是可选展示内容，不替代 `meta.description` 中的功能、使用说明和重要限制。文档可含零或一张 feature image，按语言提供或回退至英文；应将文档目录和图片纳入 `files`，检查 packed tarball，并在实际 UI 核验语言回退、图像和浅/深色主题。没有浏览器控制时只能报告路径/产物检查结果，不能声称渲染已验证。纯 Cordis 包是否显示 bundle 详情以目标版本行为为准，不要为拥有详情页而臆造 bundle 清单。
+
+官方规范与例子：[Host plugin reference](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/references/host-plugin.md)、[Plugin details reference](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/references/plugin-details.md)、[adding-a-plugin-preview cookbook](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/cookbook/adding-a-plugin-preview.zh.md)。
 
 ## 2. 最小 Cordis 插件模块
 
@@ -176,15 +178,15 @@ schema 约束在加载时校验，缺少必填项或类型错误可能导致插�
 
 不要自行假设工具在全局可见。工具注册表有 scope；宿主工具、Agent 子树工具与 MCP 工具的可见范围由当前 composition 决定。
 
-### 工具执行器的版本边界（0.2.1-rc.2 及后续版本）
+### 工具执行器的历史版本边界（0.2.1-rc.2 至 0.2.2-rc.5）
 
-`@deepseek-ai/dsh-tools` 继续负责工具注册，但新版本已移除其 `mode` 与 `maxParallelSubCalls` Config 字段。原生与 PTC 执行分别由 `@deepseek-ai/dsh-tool-executor-native`、`@deepseek-ai/dsh-tool-executor-ptc` 提供；随附 profile 继承 base 的 native executor，自定义 composition 必须在目标 scope 明确挂载一个 executor，同一 scope 不能同时启用两种 executor。PTC executor 需要已挂载的 `ctx.ptcRuntime`；`maxParallelSubCalls` 迁入 PTC executor 配置，`agent-loop.maxParallelToolCalls` 仍是独立批次并发设置。旧 `@deepseek-ai/dsh-agent-tool-presentation` 选择器暂时兼容但已弃用；`DSH_TOOLS_MODE` 不再控制 web/headless/sdk profile。0.2.2-rc.1 还移除了 native/PTC 之外的 `both` 混合工具呈现模式。迁移前先读[官方升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.1-rc.2/tool-executor-plugins/guide.zh.md)，不要把旧版 `dsh-tools` Config 复制到新版。
+`@deepseek-ai/dsh-tools` 继续负责工具注册，但新版本已移除其 `mode` 与 `maxParallelSubCalls` Config 字段。原生与 PTC 执行分别由 `@deepseek-ai/dsh-tool-executor-native`、`@deepseek-ai/dsh-tool-executor-ptc` 提供；随附 profile 继承 base 的 native executor，自定义 composition 必须在目标 scope 明确挂载一个 executor，同一 scope 不能同时启用两种 executor。PTC executor 需要已挂载的 `ctx.ptcRuntime`；`maxParallelSubCalls` 迁入 PTC executor 配置，`agent-loop.maxParallelToolCalls` 仍是独立批次并发设置。旧 `@deepseek-ai/dsh-agent-tool-presentation` 选择器暂时兼容但已弃用；`DSH_TOOLS_MODE` 不再控制 web/headless/sdk profile。0.2.2-rc.1 还移除了 native/PTC 之外的 `both` 混合工具呈现模式。仅对 ToolExecutor 版本线使用[对应升级指南](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/docs/upgrade-guide/v0.2.1-rc.2/tool-executor-plugins/guide.zh.md)；`0.2.3-alpha.2` 起已改为 ToolRegistry。
 
 ### 按步骤条件启用工具（0.2.2-rc.1+）
 
 工具可以通过 `ctx.tools.register(definition, { when })` 按步骤条件注册。条件接收该步骤捕获的 `modelSelection`，并决定该步骤模型声明、工具执行器分区及批次可执行集合。不要再在 `system-prompt/assemble` listener 中自行过滤 `assembly.tools`，否则 prompt 声明与执行准入可能分离。
 
-程序化调用条件工具时，调用 `ctx.tools.resolve({ agent, modelSelection, signal })`，把返回的 `toolSet` 同时传入 `assemble()` 与 `ctx.tools.execute()` 批次，并在批次 settle 后 dispose；自定义、不使用共享 pipeline 的 executor 应调用 `ctx.tools.executable(name, agent, toolSet)`。迁移步骤与负向测试见 [conditional-tools upgrade guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.1-rc.2/conditional-tools/guide.zh.md)。
+程序化调用条件工具时，调用 `ctx.tools.resolve({ agent, modelSelection, signal })`，把返回的 `toolSet` 同时传入 `assemble()` 与 `ctx.tools.execute()` 批次，并在批次 settle 后 dispose；自定义、不使用共享 pipeline 的 executor 应调用 `ctx.tools.executable(name, agent, toolSet)`。这属于 RC5 及更早的旧契约；迁移步骤与负向测试见 [RC5 conditional-tools guide](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/docs/upgrade-guide/v0.2.1-rc.2/conditional-tools/guide.zh.md)，RC1+ 应改用 ToolRegistry/AgentToolRegistry。
 
 ## 4. 纯 Cordis 包：安装依赖 + profile 显式插入
 
@@ -302,10 +304,12 @@ manifest 示意（`exports` 中的根入口按包实际情况保留；下面只�
 - 独立的第三方库放在 `dependencies`。不要把 DSH monorepo 的内部包清单、内部版本号与 workspace 设置原样复制到社区插件；官方 `adding-a-package` 指南是上游仓库内部新建 package 的要求，不是外部作者模板。
 - 确保 npm `files` 包含运行时入口、声明的 patch、client bundle、需要提供的资源和许可证；用 `pnpm pack` 检查实际 tarball，而不是只看本地目录。
 - README 要明确功能、所需 DSH/Node 版本、安装命令、配置字段、权限影响、已知限制、卸载/回滚方式和测试证据。
+- 插件自己的 OAuth/token 等秘密通过当前版本的 credentials service 存取（按需注入 `credentials`，使用 `ctx.credentials.modifyRecord()`），普通偏好放 Config；不要把秘密放在可打包的 `cordis.patch.yml` / `package.json` 或普通配置字段中。记录 key / provider contract 按 `@deepseek-ai/dsh-credentials` README 与目标版本 Config 核验。
+- HMR profile 中再次安装已安装的 bundle spec 可能以 `already-installed` 失败且不改动 profile；要换版本时使用目标版本 Plugin Manager 的 update API，或按对应迁移契约先 remove 再 install。不要把重复 install 当作更新命令，也不要直接改 profile `node_modules`。
 
 ### Plugin Manager 的更新与恢复
 
-0.2.2-rc.1 为符合条件的第三方 profile bundle 增加 `listVersions()` 与 `updateBundle(name, version)`。该路径先查询精确目标版本，再检查 bundle manifest、`engines.dsh` 与 DSH peer 兼容性；只允许更新到较新的版本。HMR 可用时先卸载旧版本再安装目标，若目标安装/激活失败会尝试移除目标并重新安装旧版本；若恢复也失败，包可能处于未安装状态。无 HMR 时可能直接覆盖磁盘版本并返回 `restart-required`。不能把 Plugin Market 的 `update-available` 状态等同于这套 API，也不能承诺所有安装包均可更新。详见 [Plugin Manager README](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/boot/plugin-manager/README.zh.md)；市场索引本身仍是第三方未签名来源。
+0.2.2-rc.1 为符合条件的第三方 profile bundle 增加 `listVersions()` 与 `updateBundle(name, version)`。该路径先查询精确目标版本，再检查 bundle manifest、`engines.dsh` 与 DSH peer 兼容性；只允许更新到较新的版本。HMR 可用时先卸载旧版本再安装目标，若目标安装/激活失败会尝试移除目标并重新安装旧版本；若恢复也失败，包可能处于未安装状态。无 HMR 时可能直接覆盖磁盘版本并返回 `restart-required`。不能把 Plugin Market 的 `update-available` 状态等同于这套 API，也不能承诺所有安装包均可更新。另需注意，HMR 下把已安装 spec 再交给 `installBundle()` 会返回 `already-installed`，不是更新方法。详见 [Plugin Manager README](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/boot/plugin-manager/README.zh.md) 和历史 [already-installed migration guide](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/docs/upgrade-guide/v0.2.1-alpha.2/plugin-install-over-installed/guide.zh.md)；市场索引本身仍是第三方未签名来源。
 
 ### Git 安装与 prepare 风险
 
@@ -352,7 +356,7 @@ manifest 示意（`exports` 中的根入口按包实际情况保留；下面只�
 
 ### 新增的官方项目入口（2026-11 核验）
 
-- [Native tool registry](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.3.0-rc.1/packages/core/tool-registry-native) 与 [PTC tool registry](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.3.0-rc.1/packages/core/tool-registry-ptc) — `0.2.3-alpha.2` 起的根注册表选择、Native/PTC 调度、绑定与取消语义；`0.2.2-rc.5` 仍须按旧 ToolExecutor 契约处理。
+- [Native tool registry](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.3.0-rc.2/packages/core/tool-registry-native) 与 [PTC tool registry](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.3.0-rc.2/packages/core/tool-registry-ptc) — `0.2.3-alpha.2` 起的根注册表选择、Native/PTC 调度、绑定与取消语义；`0.2.2-rc.5` 仍须按旧 ToolExecutor 契约处理。
 - [Agent Team service](https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/team/agent-team) 与 [Team task tools](https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/team/tool-agent-team) — 共享任务板、CAS 修订、Session 持久化和标准 subagent 树集成；不是工作目录隔离方案。
 - [Plugin Market](https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/boot/plugin-market) 与 [market-index validator](https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/util/plugin-market-index) — 官方市场读取器和索引格式实现；索引本身未签名，不能把市场条目理解为官方安全审核。
 
@@ -390,7 +394,7 @@ manifest 示意（`exports` 中的根入口按包实际情况保留；下面只�
 - [官方 client stack 维护约束](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/client/AGENTS.md)：上游 monorepo 内部 client 代码导出、slots、store 与 inject 纪律；属于仓库内开发规则。
 - [官方添加 workspace package checklist](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/cookbook/adding-a-package.zh.md)：**只用于给 DSH 上游 monorepo 本身添加新 package**，不可将其 private/version/workspace 约束套用为外部插件模板。
 - [官方配置目录（生成文件）](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/config-catalog.zh.md)：目标版本实际包配置、字段、默认值与 schema 的核验入口。
-- [工具执行器迁移指南（中文）](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.1-rc.2/tool-executor-plugins/guide.zh.md)：`dsh-tools` 旧执行模式向 native/PTC executor 迁移。
+- [工具执行器迁移指南（中文，旧契约）](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/docs/upgrade-guide/v0.2.1-rc.2/tool-executor-plugins/guide.zh.md)：`dsh-tools` 旧执行模式向 native/PTC executor 迁移。
 - [Agent Teams 子系统](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/agent-team.zh.md) 与 [Team tools README](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/team/tool-agent-team/README.zh.md)：持久任务板服务、工具与 Session 模式语义。
 - [Plugin Market README](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/boot/plugin-market/README.zh.md)：Discover / `plugin_market` 工具、可配置索引与市场限制。
 - [DeepSeek Harness 使用条款](https://www.deepseek.com/en/harness/terms-of-use/)：插件安装、权限、隔离与安全使用边界。
@@ -411,9 +415,9 @@ manifest 示意（`exports` 中的根入口按包实际情况保留；下面只�
 - [Agent Team service package](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/team/agent-team/README.zh.md) — defaultEnabled / maxTasks 配置和任务板约束。
 - [Subagent control tools](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/subagent/tool-subagent-control/README.zh.md) — 当前 send_message、list_agents、interrupt_agent、wait_agent 语义。
 - [Node 24 migration](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.1-rc.2/node-24/guide.zh.md) — >=24.9.0。
-- [Conditional tools migration](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.1-rc.2/conditional-tools/guide.zh.md) — 步骤级工具准入与 toolSet。
+- [Conditional tools migration（旧契约）](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/docs/upgrade-guide/v0.2.1-rc.2/conditional-tools/guide.zh.md) — 旧版本步骤级工具准入与 toolSet。
 - [Plugin Manager update API](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/boot/plugin-manager/README.zh.md) — 更新/恢复/重启边界。
-- [Host plugin metadata](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/cordis-plugin-development/references/host-plugin.md) — package-root/subpath 的 locale/icon 导出契约。
+- [Host plugin metadata](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/packages/preset/agent-preset/skills/dsh-doc/references/host-plugin.md) — 当前 package-root/subpath 的 locale/icon/Config 导出契约。
 
 ## 13. 0.3.0-rc.1：RC-to-RC 外部插件迁移契约（2026-12-12）
 
@@ -480,7 +484,7 @@ manifest 示意（`exports` 中的根入口按包实际情况保留；下面只�
 - `setExecutor()` 与 `ToolExecutor` 类型移除，改为 `ctx.tools.setRoot(registry)`；`ToolRegistry` 只负责 `register/include/get/getAll`，不提供批次 `execute()`。模型直接调用仍由 `ctx.tools.execute()` 执行，因此不要错误迁移成 `registry.execute()`。
 - 旧 `register(tool,{when})`、`resolve()`、`executable()`、`schemas()`、`definitions()`、`ResolvedToolSet`、`ToolActivationContext`、`ToolActivationError` 与 `createRunCodeTool()` 等移除。按 Agent 状态启停工具改用 `AgentToolRegistry.set(agent,names)`；把仅在工具可用时显示的指引放到 `ToolDefinition.guidance`。旧 `TOOL_EXECUTOR_UNAVAILABLE` 改为 `TOOL_REGISTRY_UNAVAILABLE`。
 - PTC 的根 registry 对模型只暴露程序入口（默认 `run_code`），`ctx.tools.getAll()` 不能枚举 PTC 绑定；需要单独的程序工具集时构造 `PtcToolRegistry`，并通过 `ctx.tools.include()` 或 `mountRoot()` 接入。每个 scope 只允许一个 root，root 不得读回 `ctx.tools`。
-- 官方来源：[upgrade guide](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/tool-registry-roots/guide.zh.md)、[tools README](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/core/tools/README.zh.md)、[native registry README](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/core/tool-registry-native/README.zh.md)、[PTC registry README](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/packages/core/tool-registry-ptc/README.zh.md)。
+- 官方来源：[upgrade guide](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/docs/upgrade-guide/v0.2.3-alpha.2/tool-registry-roots/guide.zh.md)、[tools README](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/packages/core/tools/README.zh.md)、[native registry README](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/packages/core/tool-registry-native/README.zh.md)、[PTC registry README](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/packages/core/tool-registry-ptc/README.zh.md)。
 
 ### Cordis Event 与 ToolExecution 语义变化
 

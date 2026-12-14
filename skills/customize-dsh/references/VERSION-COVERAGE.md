@@ -125,7 +125,9 @@
 5. **未发布 checkout**：目标若为版本 vB 的 checkout / 未发布构建，还要检查 vB/ 目录，因为其中可能记录 vB 之后、但已进入当前 checkout 的 breaking change。起始若是 vA checkout，同理检查 vA/ 目录。
 6. **读取策略**：已安装 DSH 使用安装目录中的 docs/upgrade-guide/README.md（该索引按版本列出 guides）；source checkout 没有同一索引时，读取所选版本目录下每个 guide.md 顶部的 description。中文任务读 guide.zh.md。报告实际读取的 guides 和跳过的 guides 及原因；缺少必要 guide/docs 时明确写明，不可拿另一版本资料代替。
 
-官方 upgrading reference 是当前工作流规范；本技能不把 278 篇 guide 全量复制到正文，而应先按真实影响面筛选。
+官方 upgrading reference 是当前工作流规范；本技能不把 280 篇 guide 全量复制到正文，而应先按真实影响面筛选。
+
+**全技能审查补充**：仅统计 guide 数量并不能表示覆盖完整。审查 RC2 tag 的 guide tree 和官方 `dsh-doc` 导航后，发现早期插件管理/CLI/凭据和展示元数据迁移此前没有专题索引，且主参考中的 ToolExecutor/conditional-tools 资料容易被误读为当前 API。已在 [`AUTHORITATIVE-SOURCES.md` 的早期迁移与呈现资料索引](AUTHORITATIVE-SOURCES.md)补入代表性 guide、目标版本边界和遗漏的官方作者参考；这仍是按主题导航，不等同于逐篇复述 280 篇指南。
 
 ## 3. 当前 npm 主入口包 dist-tags
 

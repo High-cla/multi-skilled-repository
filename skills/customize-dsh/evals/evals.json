@@ -1002,6 +1002,30 @@
         "新代码使用 ctx.agents 创建和恢复 Agent",
         "引用 RC2 tag 下 agent-loop README 或 config catalog"
       ]
+    },
+    {
+      "id": 87,
+      "name": "dsh-plugin-detail-document-and-preview",
+      "prompt": "我给 DSH bundle 插件加一个详情页和预览图，需要怎样声明、打包和验收？",
+      "assertions": [
+        "meta.detail 是 locale 中指向包内 Markdown 的可选字段，功能与使用说明仍放 meta.description",
+        "预览图是可选的，每个 bundle 最多一张功能图，语言版本是替代图而非图库",
+        "将 locale、详情文档目录和图片加入 npm files，并核对实际 tarball 和本地链接包文件",
+        "在英语和目标语言核对语言回退、图片、浅/深色主题和诊断",
+        "无浏览器控制时说明渲染未验证，不以安装成功代替 UI 验收"
+      ]
+    },
+    {
+      "id": 88,
+      "name": "dsh-historical-plugin-migration-details",
+      "prompt": "我维护 DSH 插件安装自动化：`dsh plugin add pkg --profile work` 更新失败，而且服务端环境变量与 Web 保存凭据不同。如何按历史版本资料排查？",
+      "assertions": [
+        "将 `--profile <name>` 放在 pnpm 转发参数之前，例如 `dsh plugin --profile work add pkg`",
+        "说明在挂载 credential storage 的 profile 中已保存的 refs 优先于同名导出环境变量，headless profile 的凭据来源另有边界",
+        "重复安装已安装 bundle 在 HMR 下可能返回 `already-installed`，不能当作更新流程",
+        "解释 `engines.dsh` 存在时优先作为插件兼容性范围，不能仅凭 peerDependencies 推断",
+        "引用对应的 plugin-option-placement、stored-credentials-precedence、plugin-install-over-installed 和 plugin-engines-dsh 历史 upgrade guides"
+      ]
     }
   ]
 }
