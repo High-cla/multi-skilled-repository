@@ -302,10 +302,10 @@
     },
     {
       "id": 29,
-      "name": "node-runtime-minimum-022rc1",
-      "prompt": "我正在使用最新 DSH 源码，Node 22.19 可以继续运行吗？",
+      "name": "node-runtime-minimum-030rc2",
+      "prompt": "截至 2026-12-14 的最新 DSH 上游候选是 0.3.0-rc.2，Node 22.19 可以继续运行 npm/source CLI 吗？",
       "assertions": [
-        "指出 0.2.2-rc.1 当前上游要求 Node.js >=24.9.0",
+        "指出 RC2 CLI 的 engines.node 为 ^24.22.3 || >=26.13.1，Node 22.19 不满足",
         "区分 npm/source CLI 与随包携带运行时的 Desktop/SDK",
         "提醒先确认用户实际安装版本；不要将 RC snapshot 当 stable"
       ]
@@ -409,7 +409,7 @@
       "name": "dsh-030-agent-and-session-state-migration",
       "prompt": "我准备把 DSH 插件从 0.2.2-rc.5 升级到 GitHub 发布的 0.3.0-rc.1 RC。旧代码使用 ctx.agentLoop.createAgent/resume/createFromData、CONFIGURED_AGENT_IDENTITIES_KEY、声明式 agents 配置，以及 ctx.sessionProjections.evaluateState/checkpoint。应该怎样迁移？",
       "assertions": [
-        "先核对 npm 主入口 @deepseek-ai/dsh 的 next 实际版本；区分 GitHub dsh-v0.3.0-rc.1 Pre-release 与尚未切换的 npm 主入口 next，不把 RC1 当 stable",
+        "核对 npm 主入口 @deepseek-ai/dsh；指出当前 next/latest 指向 RC2，但迁移目标是用户显式指定的 RC1，二者仍均为 Pre-release",
         "Agent 创建/恢复迁移到原 owner context 的 ctx.agents.create/resume/createFromData",
         "说明 ctx.agentLoop.create(id, options?, meta?) 仍保留，而 AgentLoop 工厂实现方法变为私有",
         "移除 CONFIGURED_AGENT_IDENTITIES_KEY、相关 launcher identity 类型/ctx.configuredAgentIdentities 与 dsh-agent-loop 声明式 agents Config",
@@ -422,7 +422,7 @@
     {
       "id": 39,
       "name": "dsh-next-dist-tag-vs-github-rc",
-      "prompt": "我通过 npm 安装 @deepseek-ai/dsh@next。GitHub 已有 dsh-v0.3.0-rc.1 Pre-release，但 npm 主入口包的 next 仍显示 0.2.2-rc.5，部分 @deepseek-ai/dsh-* 子包的 next 版本可能不同。当前应该按哪个版本回答 DSH API 和配置问题？",
+      "prompt": "回看 2026-12-13：我通过 npm 安装 @deepseek-ai/dsh@next。GitHub 已有 dsh-v0.3.0-rc.1 Pre-release，但当时 npm 主入口包的 next 仍显示 0.2.2-rc.5，部分 @deepseek-ai/dsh-* 子包的 next 版本可能不同。应该按哪个版本回答 DSH API 和配置问题？",
       "assertions": [
         "把 @deepseek-ai/dsh 主入口包的 npm next dist-tag 作为该安装渠道版本基线",
         "区分 GitHub dsh-v0.3.0-rc.1 Pre-release 与 @deepseek-ai/dsh@next 当前指向的版本",
@@ -673,7 +673,7 @@
         "需要自给依赖时使用 @deepseek-ai/dsh-agent-preset-registry row",
         "dsh-working-directory 不再负责 system prompt 的 Current working directory 文本和每次请求前检查",
         "新增 dsh-working-directory-context 插件提供该上下文，base/sdk-minimal 已配好，自定义 roster 要按需挂载",
-        "区分这些迁移与 npm 根包 next 仍停留 RC5 时的版本边界"
+        "将 npm 根包 next 仍停留 RC5 明确限定为 2026-12-13 的历史版本边界，不误说成今天的状态"
       ]
     },
     {
@@ -934,11 +934,11 @@
       "name": "dsh-root-npm-dist-tags-vs-installed-runtime",
       "prompt": "截至今天，DSH 的 next、latest、alpha 分别是什么？我机器上以前安装过 @deepseek-ai/dsh@next，能否直接按该渠道最新版本配置？",
       "assertions": [
-        "核验 npm 根包 @deepseek-ai/dsh 的实时 dist-tag，当前为 next=0.3.0-rc.1、latest=0.2.2-rc.5、alpha=0.3.0-alpha.1",
+        "核验 npm 根包 @deepseek-ai/dsh 的实时 dist-tag，当前为 next=0.3.0-rc.2、latest=0.3.0-rc.2、alpha=0.3.0-alpha.1",
         "明确这些 registry 标签不等于现有机器已升级，必须确认可执行文件路径、dsh --version、package manifest 和 lockfile",
         "不使用任意 @deepseek-ai/dsh-* 子包的 dist-tag 代替 CLI 根包版本",
-        "将 RC1 标为 Pre-release，不误称 stable",
-        "按本机真实版本选择 Node engine 与 API 契约：RC5 >=24.9.0，RC1 ^24.22.3 || >=26.13.1"
+        "将 RC2 标为 Pre-release，不误称 stable，即使 npm latest 也指向 RC2",
+        "按本机真实版本选择 Node engine 与 API 契约：RC5 >=24.9.0，RC1/RC2 ^24.22.3 || >=26.13.1"
       ]
     },
     {
@@ -961,11 +961,70 @@
       "assertions": [
         "识别并引用官方 dsh-doc 技能和 dsh-doc/references/upgrading.md",
         "识别 dsh-upgrade-plugin 技能并区分 stale engines.dsh declaration 与实际 API surface breaking change",
-        "记录当前 47 条 GitHub Release 均为预发布，并另列 tag-only 的 dsh-v0.1.5-rc.3",
+        "记录当前 48 条 GitHub Release 均为预发布，并另列 tag-only 的 dsh-v0.1.5-rc.3",
         "将 persistence archive 额外记录的 10 个早期版本标为 archive-only，不宣称是 10 个 Release",
-        "解释 58 个版本标识是 47 Release + 1 tag-only + 10 archive-only 的审计计数，不是 58 个 Release",
-        "明确官方 22 个 upgrade-guide 目录和 278 个英文 guide.md 只是迁移文件库存，不代表每个版本有完整手册或每篇都适用",
+        "解释 59 个版本标识是 48 Release + 1 tag-only + 10 archive-only 的审计计数，不是 59 个 Release",
+        "明确官方 24 个 upgrade-guide 目录和 280 个英文 guide.md 只是迁移文件库存，不代表每个版本有完整手册或每篇都适用",
         "用 Release notes、目标 tag 的 package README/config catalog/source/tests、migration guides 互相佐证，不把单一来源当成完整兼容性证明"
+      ]
+    },
+    {
+      "id": 84,
+      "name": "dsh-rc2-computer-use-built-in-settings",
+      "prompt": "我升级到 DSH 0.3.0-rc.2 后，应该怎样开启 Computer Use？还需要安装以前那个实验性 CUA bundle 吗？",
+      "assertions": [
+        "说明 RC2 支持在插件页的内置插件配置中开启 Computer Use，并且官方文档支持平台为 macOS 和 Windows",
+        "指出这不是旧实验性可选 bundle 的安装流程，不建议照搬旧 bundle 步骤",
+        "明确启用入口不等于已授予应用或系统输入权限，需按目标平台核对授权与 helper",
+        "引用 RC2 tag 下 Computer Use 子系统或 CUA package README"
+      ]
+    },
+    {
+      "id": 85,
+      "name": "dsh-rc2-cua-mcp-shipped-profile",
+      "prompt": "我想让 Codex 或 Claude Code 使用 DSH 的 Computer Use MCP，RC2 应如何启动？要把它加到现有 dsh-base profile 吗？",
+      "assertions": [
+        "说明 `dsh --profile cua-mcp` 是随附 profile 的 stdio MCP 启动方式，无需手工安装组合包",
+        "列出 CUA MCP 工具 `cua_get_api_reference`、`cua_run_code`、`cua_reset`",
+        "说明 cua-mcp 是独立组合，不要将其 bundle 加入含 dsh-base 的 profile",
+        "说明首次启动按模板初始化，但已有 cua-mcp profile 会原样加载，不会自动重写",
+        "客户端配置应使用实际 dsh 可执行文件绝对路径，并按需设置 DSH_HOME 和授权模式"
+      ]
+    },
+    {
+      "id": 86,
+      "name": "dsh-rc2-legacy-agent-config",
+      "prompt": "升级 DSH 0.3.0-rc.2 后，旧 profile 里的 dsh-agent-loop `agents` 配置会让启动失败吗？这个配置还能创建 Agent 吗？",
+      "assertions": [
+        "区分 RC1 与 RC2：RC1 的旧 agents 配置会校验失败，RC2 为兼容旧 profile 而忽略配置值",
+        "说明缺省、假值和空数组静默；其他值每次插件加载产生一条弃用警告",
+        "明确旧 agents 配置不会创建 Agent，也不是新的声明式配置接口",
+        "新代码使用 ctx.agents 创建和恢复 Agent",
+        "引用 RC2 tag 下 agent-loop README 或 config catalog"
+      ]
+    },
+    {
+      "id": 87,
+      "name": "dsh-plugin-detail-document-and-preview",
+      "prompt": "我给 DSH bundle 插件加一个详情页和预览图，需要怎样声明、打包和验收？",
+      "assertions": [
+        "meta.detail 是 locale 中指向包内 Markdown 的可选字段，功能与使用说明仍放 meta.description",
+        "预览图是可选的，每个 bundle 最多一张功能图，语言版本是替代图而非图库",
+        "将 locale、详情文档目录和图片加入 npm files，并核对实际 tarball 和本地链接包文件",
+        "在英语和目标语言核对语言回退、图片、浅/深色主题和诊断",
+        "无浏览器控制时说明渲染未验证，不以安装成功代替 UI 验收"
+      ]
+    },
+    {
+      "id": 88,
+      "name": "dsh-historical-plugin-migration-details",
+      "prompt": "我维护 DSH 插件安装自动化：`dsh plugin add pkg --profile work` 更新失败，而且服务端环境变量与 Web 保存凭据不同。如何按历史版本资料排查？",
+      "assertions": [
+        "将 `--profile <name>` 放在 pnpm 转发参数之前，例如 `dsh plugin --profile work add pkg`",
+        "说明在挂载 credential storage 的 profile 中已保存的 refs 优先于同名导出环境变量，headless profile 的凭据来源另有边界",
+        "重复安装已安装 bundle 在 HMR 下可能返回 `already-installed`，不能当作更新流程",
+        "解释 `engines.dsh` 存在时优先作为插件兼容性范围，不能仅凭 peerDependencies 推断",
+        "引用对应的 plugin-option-placement、stored-credentials-precedence、plugin-install-over-installed 和 plugin-engines-dsh 历史 upgrade guides"
       ]
     }
   ]
