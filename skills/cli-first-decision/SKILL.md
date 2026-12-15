@@ -3,10 +3,10 @@ name: cli-first-decision
 description: "多步骤任务的工具选择、CLI 与 MCP 编排、官方文档检索、Agent Skill 发现/验证、批量处理、代码搜索、调用链分析、API 调试、并行执行和安全写入。触发词：CLI 优先、gh、GitHub、Context7、ctx7、官方文档、skills、SKILL.md、工具选型、并行、批量操作、代码搜索、影响面、任务委派。"
 metadata:
   author: High-cla
-  version: "3.12"
+  version: "3.13"
 ---
 
-# CLI-First Decision 3.12
+# CLI-First Decision 3.13
 
 ## 1. 目标与原则
 
@@ -133,7 +133,7 @@ metadata:
 
 ### 按 DSH preset 选择工具面
 
-Standard/Cordis 通常常驻 inspect/glob/grep；Minimal 需动态发现；PTC/OPS-PTC 使用 run_code 与当前 tools:sdk，loader 两阶段提交（见 [PTC-EXECUTION.md](references/PTC-EXECUTION.md)）。工具目录不等于当前 scope 的可调用证明；以当前工具表、allowedTools、executor、权限和 schema 为准。
+Standard/Cordis 通常常驻 inspect/glob/grep；Minimal 使用 Native 动态发现；普通 `ptc` 使用 `run_code` + 类型化 SDK，缺少 API 时以 `ops_load_sdk` 两阶段加载；`ops-ptc` 使用 `ops_discover_tool` / `ops_tool_info` JSON 目录，选择项在下一模型步骤出现，**不发布 `ops_load_sdk` 或常驻文件 API**。工具目录不等于当前 scope 的可调用证明；按当前工具表、preset、scope、executor、权限和 schema 判断。细节见 [PTC-EXECUTION.md](references/PTC-EXECUTION.md) 与 [DSH-OPS-AND-FASTCTX.md](references/DSH-OPS-AND-FASTCTX.md)。
 
 ### Native 文件工具规则
 
@@ -241,7 +241,7 @@ FastCtx MCP server 继承自身宿主进程权限，并非 DSH sandbox 的等价
 - 当前会话提供 Context7 connector 时，先解析 library ID 再查询；只有在终端真实存在 ctx7 时才使用 CLI。connector 已经能直接完成时，不必另起 CLI。
 - 单步跨库检索用 ctx7 search；针对确定的库/框架，先用 `ctx7 library <name> "<one topic>"`，再将返回的精确 `/org/project[/version]` ID 传给 `ctx7 docs`。
 - 查询前从 lockfile、manifest 或用户给出的版本确定目标版本；查询主题一次聚焦一个 API/配置/行为。不要把密钥、私有代码、用户数据放进检索词。
-- Context7 用于定位和提取资料，不代替上游官方文档；涉及 API 签名、默认值、安全、兼容性和弃用行为时，打开原始官方文档/源码/release note 核验。
+- Context7 用于解析 library ID、搜索并提取可索引文档，不代替上游官方文档；网络页面检索/抓取优先用 Exa：先以 `web_search_exa` 找到权威页面，再用 `web_fetch_exa` 读取已知 URL；涉及 API 签名、默认值、安全、兼容性、发布状态和弃用行为时，仍须对照原始官方文档/源码/release note，并区分 GitHub Release 与 npm registry 状态。
 
 ### Agent Skills 发现与验证
 

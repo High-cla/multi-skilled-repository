@@ -271,3 +271,18 @@ Context7 是文档索引，不是官方真相来源；gh skill / ctx7 skills 的
 - [Deprecated executor selector source](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/core/agent-tool-presentation/src/index.ts) · [package metadata](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/core/agent-tool-presentation/package.json) · [migration guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.1-rc.2/tool-executor-plugins/guide.zh.md) — 根据旧 selector 的真实 apply 行为迁移到直接挂载 Native/PTC executor。
 
 Context7 library resolution 能帮助定位 Harness 的官方文档；当前检索未返回可直接索引的 dsh-ops library，因此 dsh-ops 的行为结论以其 GitHub 源码和 docs 为准。Context7 不是运行时 schema，也不替代目标安装版本核验。
+
+## dsh-ops v0.5.8 / DSH 0.3.0-rc.2 snapshot (verified 2026-12-15)
+
+- [dsh-ops v0.5.8 GitHub Release](https://github.com/T-Auto/dsh-ops/releases/tag/v0.5.8) — published 2026-12-14; compatibility is limited to DSH 0.3.0-alpha.1 / 0.3.0-rc.1 / 0.3.0-rc.2 and Node ^24.22.3 || >=26.13.1. Do not assume a 0.2.x installation can take this release.
+- Distribution caveat: as of 2026-12-15 the GitHub Release/tarball exists but npm dsh-ops latest remains 0.5.7; verify actual package source and version rather than extrapolating from main or release tags.
+- [Component reference](https://github.com/T-Auto/dsh-ops/blob/main/docs/component-reference.md) · [configuration reference](https://github.com/T-Auto/dsh-ops/blob/main/docs/configuration-reference.md) — single-row bundle, current preset modes, publication switches, PTC disclosure policy and custom integrations.
+- [PTC SDK loading](https://github.com/T-Auto/dsh-ops/blob/main/docs/ptc-sdk-loading.md) · [PTC outcomes](https://github.com/T-Auto/dsh-ops/blob/main/docs/ptc-outcomes.md) — distinguish ordinary PTC loader and OPS-PTC JSON directory; pending/selected activation, Outcome status, scope and next-step visibility.
+- [File contracts](https://github.com/T-Auto/dsh-ops/blob/main/docs/file-contracts.md) · [search coverage](https://github.com/T-Auto/dsh-ops/blob/main/docs/search-coverage.md) — exact SHA-256 CAS, absent creation, replace's independent per-file compare, partial effects, scan completeness vs page completeness and continuation validity.
+- [Presets and OPS-PTC catalog](https://github.com/T-Auto/dsh-ops/blob/main/docs/presets.md) · [PROVENANCE](https://github.com/T-Auto/dsh-ops/blob/main/docs/PROVENANCE.md) · [generator](https://github.com/T-Auto/dsh-ops/blob/main/scripts/sync-preset-ops-ptc.mjs) — generated patch ownership and catalog behavior.
+- [DSH 0.3 ToolRegistry roots migration guide](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/docs/upgrade-guide/v0.2.3-alpha.2/tool-registry-roots/guide.zh.md) — replaces older ToolExecutor roots and APIs.
+- [FastCtx releases](https://github.com/yc-duan/fastctx/releases) · [FastCtx npm](https://www.npmjs.com/package/fastctx) — npm stable 0.2.6 vs GitHub prerelease 1.0.1-beta.32 (2026-12-07); do not conflate.
+ 
+### Retrieval method
+
+Context7 was queried first for current DeepSeek Harness documentation and returned the official Harness library. The dsh-ops repository itself did not resolve to a dedicated Context7 library in this research; its contracts were therefore checked against the maintained T-Auto/dsh-ops GitHub documentation, source files and release tag. Exa was used for semantic discovery and to fetch known official GitHub release/docs and npm pages. These references remain discovery aids: inspect the installed DSH version, the resolved dsh-ops package, actual registry scope and tool schema before acting.

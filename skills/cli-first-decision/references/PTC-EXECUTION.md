@@ -93,7 +93,7 @@ Node PTC provider 按所选模式执行 TypeScript；sandbox 能力由实际 pro
 
 ## 8. PTC 运行时契约：加载、提交与撤回
 
-PTC SDK 是带生命周期的工具呈现面，不是静态 import 表。以下针对 dsh-ops 当前公开的 on-demand loader 实现；执行时仍以当前 agent scope 的 tools:sdk、配置和安装版本源码为最终依据。
+PTC SDK 是带生命周期的工具呈现面，不是静态 import 表。下述 ops_load_sdk 两阶段流程只适用于普通 ptc 的 on-demand 发布面；ops-ptc 使用独立 JSON 工具目录，不得将其套用为相同 loader。dsh-ops v0.5.8 还支持显式 disclosurePolicy: full；执行时仍以当前 agent scope 的工具呈现、配置、安装包版本和源码为最终依据。
 
 ### 两阶段加载
 
@@ -101,7 +101,7 @@ PTC SDK 是带生命周期的工具呈现面，不是静态 import 表。以下�
 2. 当前 step 提交（dsh-ops 生命周期观察 step/end）时，才把仍获准的 pending 名称合并进该 Entry 的 selected，再刷新注册与呈现。
 3. 当前 run_code 的 SDK/工具集在调用开始时已冻结；同一程序即使 await loader 成功，也不能立刻调用刚加载的 binding。必须结束本次程序，等下一次模型请求，再读取新注入 SDK 并调用。
 
-不要把“loader 返回 completed”理解成“当前 program 已可调用”。若当前 preset 是 loader-less/full disclosure 或动态加载关闭，须按实际发布面直接使用允许的绑定或报告无加载路径；不要臆造 loader 能恢复未发布能力。
+不要把“loader 返回 completed”理解成“当前 program 已可调用”。普通 PTC 的 YAML-only disclosurePolicy: full 会在首轮直接发布整个 allowedTools 池加 result，不发布 loader；它仅在 global.dynamicTools 开启时生效，关闭期间保留旧 resident/alwaysLoaded 面和保存的选择。ptc.dynamicTools 管 loader，而不是 full 档；不要臆造 loader 能恢复未发布能力。该档位是显式 opt-in，不会由升级或设置页自动写入。
 
 ### scope 状态与许可撤回
 
@@ -116,14 +116,15 @@ PTC SDK 是带生命周期的工具呈现面，不是静态 import 表。以下�
 |---|---|---|
 | tools.ops_name is not a function / binding 不存在 | 当前冻结 SDK snapshot 没有该 binding；可能是未加载或此 scope 根本没发布 | 重新检查当前 SDK 和 allowed pool；若确实可加载，单独调用 loader 并等下一轮；不要立刻换 shell |
 | SDK_NOT_LOADED | 名称在当前 scope 的 allowed/loadable pool 中，且权限允许，但本 step 尚未 selected | 使用 ops_load_sdk 请求准确原始名称，下一模型 step 再调用 |
-| POLICY_DENIED | 当前 sandbox/权限不允许、调用 scope 不匹配，或 presentation admission 已撤回 | 停止该操作；加载 API 不会授予权限，也不能换 FastCtx/CLI 绕过 |
+| POLICY_DENIED | 当前权限/sandbox 不允许，或本 step 捕获的 presentation admission 已撤回；二者均为拒绝，不可通过加载修复 | 停止该操作；查看当前 scope 与拒绝原因，重建当前呈现后再评估，不得重放旧调用或换 FastCtx/CLI 绕过 |
 | EXECUTOR_UNAVAILABLE / worker unavailable | 当前 provider/runtime/executor 不可执行 | 检查宿主注册与 runtime 状态；不要把它误报为普通“未加载” |
 
 ### resident、allowed 与 alwaysLoaded
 
 - dsh-ops 当前默认 PTC on-demand 首轮常驻 API 是 ops_inspect_local_file；ops_load_sdk 是 loader 入口，不是文件 API。其它高级文件 API 默认按需加载。
 - result 有用于读取结果引用的特殊选择/加载例外；不要据此推断其它 API 也有例外。
-- allowedTools 定义可请求的加载池，不等于当前 selected；alwaysLoaded 把指定项放进首轮/常驻呈现，但必须是 allowedTools 的子集，否则配置校验失败（ConfigError）。
+- allowedTools 是 loader/full disclosure 的配置池，不等于当前 selected 或当前权限。**内置 ptc 行**的 alwaysLoaded 表示该行每个 PTC Agent 首轮发布的高级 API，按当前 dsh-ops 契约独立于 allowedTools；**自定义 dsh-ops/integration({ profile: 'ptc' })** 则要求 alwaysLoaded 是 allowedTools 子集，否则配置报错。Native discovery 的 alwaysLoaded 仍须属于其 allowedTools。
+- residentTools: false 会移除内置 PTC resident 面（包括该行的 alwaysLoaded 发布）；不要把 alwaysLoaded 误解成不可关闭的 host 工具。disclosurePolicy: full 的全量披露另受 global.dynamicTools 门控。
 - read-only policy 会从实际可调用面剔除 mutating API；把写工具写进 allowedTools/alwaysLoaded 不能改变 sandbox authority。
 
 ## 9. PTC 程序写法与可恢复输出
@@ -160,3 +161,37 @@ return {
 多页程序必须设置合理页数/总字节预算；遇到页不完整、返回被折叠或单个超长行时，缩小窗口后续读，不得跳过行或自行猜测 nextOffset。分页时不要改变查询过滤/隐藏目录开关；改变查询定义后应从头开始。
 
 Promise.all 适合纯独立且已被当前参数策略标记为 concurrency-safe 的调用；要保留部分成功时使用 Promise.allSettled 或逐项 try/catch。计划行、DAG、批量和并行策略的共同规则见主技能 §9；工具并发限制以当前 runtime 设置为准。
+
+## 10. dsh-ops 0.5.8：普通 PTC、OPS-PTC 与 Outcome
+
+### 两种 PTC 发布面不能混用
+
+| preset | 首轮程序绑定 | 获取高级能力 | 重要边界 |
+|---|---|---|---|
+| 普通 ptc | run_code；通常有 ops_inspect_local_file 与 ops_load_sdk | ops_load_sdk({ tools: ['grep', 'read_files'] }) 或显式 disclosurePolicy: full | on-demand 模式每次请求 1–5 个真实 raw API 名称；加载只在下一模型步骤生效 |
+| ops-ptc | run_code 内的 ops_discover_tool、ops_tool_info JSON 目录 | ops_discover_tool({ query: 'workspace search' }) 先找目录条目，再用其 ID 选择 | 不发布普通 PTC 的 ops_load_sdk，不发布 resident file API；选中工具在下一模型步骤出现 |
+
+ops_tool_info({ id }) 是只读描述查询，不执行或挂载工具。目录选择不是执行授权：真实调用仍由当前 agent scope、registry admission、sandbox 和工具本身权限检查。ops-ptc 的用户目录通过 toolIndexFile 配置在 DSH home 下；catalog v1 是 OPS executor，v2 可指向当前 scope 已注册的 host tool（kind: "host" + target），不能改 schema、参数、权限或运行时。用户文件无效会被忽略并回退 bundled catalog；已知限制是没有 custom catalog 时第三方 host tool 可能不可见，不能凭目录缺项断言宿主未注册。
+
+### 首轮披露与 scope 状态
+
+- 普通 PTC disclosurePolicy 只有 on-demand（默认）和 full；full 首轮发布整个 allowedTools 池加 result，没有 loader。它不授予路径权限，也不扩大池外工具。
+- 内置 PTC 与 custom integration 的 alwaysLoaded 验证不同（见 §8）；不要套用单一子集规则。
+- loader selection 属于精确 live agent；兄弟/子 Agent 不继承。detach/unload 会撤销其注册和回调；sandbox mode change 清除 pending 并取消在途调用。已可见 schema 不等于调用时仍有权限。
+- 把不可用状态细分为：当前 frozen SDK 没有 binding；已注册但未选择的允许 API（SDK_NOT_LOADED，可按提示加载）；权限拒绝；presentation revision/scope 变化导致的撤回（常以 POLICY_DENIED 呈现）。最后两类不是加载问题。
+
+### Outcome 与结果引用
+
+dsh-ops PTC binding 返回结构化 Outcome<T>，先窄化 status 再读取字段：
+
+| status | 结构 | 处理 |
+|---|---|---|
+| completed | 有 data | 操作完成；仍检查业务回执 |
+| partial | 有 data、不完整 coverage、continuation，可选 nextAction | 只按明确续读指引继续；不要访问 error |
+| rejected / conflict / error / unknown | 有 error，可保留部分 data | 检查 code、effectState、retry、nextAction；unknown 必须只读核实，失败 mutation 不自动重放 |
+
+搜索的原始 scan coverage、存储 snapshot 的 capture completeness、当前 page completeness 是三件事。即使 ops_result.page 已读完，也不能把一开始 scanComplete: false 的检索说成完整。需要分页或释放引用时，按实际已加载的 result 绑定调用 ops_result；它只读存储结果，不是 mutation retry API。
+
+版本核对：dsh-ops GitHub v0.5.8 发布于 2026-12-14，声明支持 DSH 0.3.0-alpha.1、0.3.0-rc.1、0.3.0-rc.2 和 Node ^24.22.3 || >=26.13.1。 2026-12-15 时 GitHub Release 已发布，但 npm latest 仍为 0.5.7；不可仅因上游 README/main 已更新就假定运行环境已获得 v0.5.8。先核对 dsh --version、实际解析的插件路径、package version 和分发源。
+
+上游：[v0.5.8 Release](https://github.com/T-Auto/dsh-ops/releases/tag/v0.5.8) · [PTC SDK loading](https://github.com/T-Auto/dsh-ops/blob/main/docs/ptc-sdk-loading.md) · [PTC outcomes](https://github.com/T-Auto/dsh-ops/blob/main/docs/ptc-outcomes.md) · [configuration reference](https://github.com/T-Auto/dsh-ops/blob/main/docs/configuration-reference.md)。

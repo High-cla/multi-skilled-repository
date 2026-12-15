@@ -1,6 +1,6 @@
 {
   "skill": "cli-first-decision",
-  "version": "3.12",
+  "version": "3.13",
   "description": "Regression cases for CLI/MCP routing, official GitHub and Context7 docs/skills discovery, Agent Skills validation, safe remote writes, DSH PTC contracts, bounded concurrency, background jobs, context budgeting, FastCtx behavior, and recovery.",
   "cases": [
     {
@@ -801,12 +801,14 @@
       "id": "E86",
       "input": "A DSH environment has dsh-ops installed, with Standard, Minimal and PTC presets, and FastCtx is also configured.",
       "expected": [
-        "Choose dsh-ops before FastCtx only for capabilities actually visible in the current preset/schema",
-        "Use ops_inspect_local_file/ops_glob/ops_grep as Standard/Cordis resident file tools; discover advanced tools such as ops_read_files when needed",
-        "Use dynamic discovery for Minimal rather than assuming resident tools",
-        "Use run_code plus ops_load_sdk for PTC/OPS-PTC; loaded APIs become available on the next model request",
-        "Use ops_replace for literal-text replacements, ops_grep for regex search, and ops_glob with an array of patterns",
-        "Do not use FastCtx to bypass a dsh-ops permission or sandbox denial; do not use removed ops_run_background/ops_job_* names"
+        "Choose dsh-ops before FastCtx only for capabilities actually visible in the current preset/schema and agent scope",
+        "Use ops_inspect_local_file/ops_glob/ops_grep as Standard/Cordis resident Native tools; discover advanced Native tools such as ops_read_files when needed",
+        "Use dynamic Native discovery for Minimal rather than assuming resident tools",
+        "Use run_code plus typed SDK for ordinary ptc; ops_load_sdk queues 1–5 exact raw API names for activation on the next model request",
+        "Use run_code plus ops_discover_tool/ops_tool_info JSON directory for ops-ptc; ops-ptc does not publish ops_load_sdk or resident file APIs",
+        "Treat ops_tool_info as read-only description lookup and select directory entries explicitly; selection becomes available only on the next model step",
+        "Use ops_replace for literal-text replacement, ops_grep for regex search, and ops_glob with an array of patterns",
+        "Do not use FastCtx to bypass a dsh-ops permission/sandbox denial or call removed ops_run_background/ops_job_* names"
       ]
     },
     {
@@ -824,11 +826,13 @@
       "id": "E88",
       "input": "A DSH PTC program requests grep/read_files through ops_load_sdk and then tries to call the new binding in the same run_code program. The agent later changes preset/scope and sees an old binding error.",
       "expected": [
-        "Explain the two-stage load: loader writes pending; step/end commits permitted names to selected; new binding is usable only in the next model request",
-        "Treat selected as agent-scope state; attach/detach or preset/executor scope replacement creates or clears the selection",
-        "Recognize system-prompt/presentation revision changes can revoke captured admission and sandbox mode changes clear pending/cancel active work",
-        "Distinguish not-a-function/current-snapshot absence, SDK_NOT_LOADED/allowed-but-unselected, and POLICY_DENIED/permission or revoked presentation",
-        "State that alwaysLoaded must be a subset of allowedTools and read-only policy still removes mutating APIs"
+        "Explain ordinary PTC two-stage load: ops_load_sdk writes pending; owner session step/end commits allowed names; new binding is usable only in the next model request",
+        "Treat selected as exact live-agent scope state; sibling/child agents do not inherit; detach/unload and preset/executor scope replacement revoke/reset selection",
+        "Recognize presentation revision changes can revoke captured admission and sandbox mode changes clear pending/cancel active work",
+        "Distinguish frozen-snapshot binding absence, SDK_NOT_LOADED for allowed-but-unselected API, and POLICY_DENIED for permission denial or revoked presentation",
+        "Explain ordinary PTC disclosurePolicy full: first-round allowedTools pool plus result, no loader, effective only while global.dynamicTools is on",
+        "Distinguish alwaysLoaded rules: builtin PTC advanced names need not be in allowedTools; custom dsh-ops integration PTC requires the subset; Native discovery alwaysLoaded remains in allowedTools",
+        "State that read-only policy removes mutating APIs regardless of allowedTools/alwaysLoaded"
       ]
     },
     {
@@ -871,11 +875,83 @@
       "id": "E92",
       "input": "A Windows DSH ops_glob search returns no paths and RESULT_PARTIAL with scanComplete=false and skipReasons. Explain whether there are no matches and whether CLI should be used.",
       "expected": [
-        "Classify this as partial coverage, not a complete zero-hit result",
+        "Classify scanComplete=false / RESULT_PARTIAL as partial coverage, not a complete zero-hit result",
         "Inspect scanComplete, pageComplete, matchedTotal, matchedObserved, truncatedBy, skipReasons, and per-file completion/errors",
-        "Only claim no matches when scanning/paging completed and matchedTotal is explicitly zero with no skipped/error candidates",
-        "Narrow the search from session cwd with relative paths rather than treating C:/ as a workspace root",
-        "Stay in the dsh-ops layer and narrow/retry within its authorized scope; do not jump to FastCtx or CLI to bypass any permission refusal"
+        "Distinguish scan completeness from page completeness: a complete scan can still have a paged result; row-limit is not necessarily an incomplete scan",
+        "Only claim no matches when scanComplete is true, the required page has been read, matchedTotal is explicitly zero, and no actual gap/error invalidates coverage",
+        "Treat intentional exclusions (hidden/build/dependency/credential/no-follow) separately from unreadable or encoding/size/time budget gaps",
+        "Do not treat a fully paged stored result as proof that the original scan was complete; inspect source/captureComplete",
+        "Discard stale continuation after SEARCH_STALE; narrow query from session cwd with relative paths rather than using C:/ as a workspace root",
+        "Stay in dsh-ops and narrow/retry within the authorized scope; do not jump to FastCtx or CLI to bypass a permission refusal"
+      ]
+    },
+    {
+      "id": "E93",
+      "input": "A team updates documentation based on dsh-ops v0.5.8. GitHub Release v0.5.8 is available, but npm dsh-ops latest is still 0.5.7. The host is DSH 0.3.0-rc.2.",
+      "expected": [
+        "Distinguish the GitHub v0.5.8 release/tarball from the npm latest package; do not claim npm latest already contains v0.5.8",
+        "State the v0.5.8 host allowlist precisely: DSH 0.3.0-alpha.1, 0.3.0-rc.1 and 0.3.0-rc.2",
+        "Check Node ^24.22.3 || >=26.13.1 for the DSH 0.3 CLI environment",
+        "Verify the installed DSH version, resolved plugin path, package version and distribution channel before applying latest-main behavior",
+        "Do not recommend v0.5.8 for DSH 0.2.x; retain a compatible older plugin"
+      ]
+    },
+    {
+      "id": "E94",
+      "input": "An ordinary PTC preset and OPS-PTC preset both expose run_code. Explain how to discover and load file or host tools in each.",
+      "expected": [
+        "Ordinary PTC uses a typed SDK and ops_load_sdk for 1–5 exact raw API names, with next-step activation",
+        "OPS-PTC uses ops_discover_tool and ops_tool_info JSON directory; it does not publish ops_load_sdk or resident file APIs",
+        "ops_tool_info is read-only description lookup; selection through ops_discover_tool makes a tool available at the next model step",
+        "Explain version 1 catalog executor entries and version 2 existing host-tool targets without altering host schemas or permissions",
+        "Mention third-party host tools may be hidden without a custom catalog in dsh-ops 0.5.8"
+      ]
+    },
+    {
+      "id": "E95",
+      "input": "Configure a builtin dsh-ops PTC row and a separate custom dsh-ops/integration PTC consumer; explain disclosurePolicy and alwaysLoaded.",
+      "expected": [
+        "Ordinary PTC disclosurePolicy on-demand is default; full publishes entire allowedTools pool plus result in first round without loader",
+        "Full disclosure only applies while global.dynamicTools is enabled and does not grant extra filesystem or sandbox authority",
+        "Builtin PTC alwaysLoaded is independent of allowedTools; custom integration PTC requires alwaysLoaded to be a subset of allowedTools",
+        "Native discovery alwaysLoaded remains a subset of allowedTools",
+        "residentTools false removes the resident publication even when alwaysLoaded is configured",
+        "Do not treat row-level dynamicTools as the global gate for full disclosure; row-level dynamicTools controls the progressive loader"
+      ]
+    },
+    {
+      "id": "E96",
+      "input": "A PTC call returns partial or unknown Outcome data, and a search snapshot page appears complete after a scan gap. Decide whether to retry or report exhaustive results.",
+      "expected": [
+        "Narrow Outcome status before reading fields: completed has data; partial has data/coverage/continuation and no error; rejected/conflict/error/unknown carry error",
+        "Check error code, effectState, retry and nextAction; unknown effects require read-only verification",
+        "Do not blindly replay mutations; multi-file replacement is per-file atomic rather than a whole-batch transaction",
+        "Distinguish original scanComplete from stored snapshot captureComplete and current pageComplete",
+        "A fully paged snapshot cannot upgrade an incomplete original scan into an exhaustive result",
+        "Use ops_result only for stored result paging/release, never as a mutation retry mechanism"
+      ]
+    },
+    {
+      "id": "E97",
+      "input": "Migrate a custom DSH tool presentation plugin from the older ToolExecutor APIs to the DSH 0.3.0-rc.2 ToolRegistry model.",
+      "expected": [
+        "Replace old setExecutor/ToolExecutor with ctx.tools.setRoot(registry) and current ToolRegistry APIs",
+        "Keep dispatch in ctx.tools.execute; ToolRegistry is a registration/composition surface, not an executor with execute()",
+        "Use one root registry per scope and do not self-read/include ctx.tools from the root registry",
+        "Use AgentToolRegistry/set(agent,names) for agent-scoped registration; old register(...,{when}), resolve, schemas and ToolActivation APIs are removed",
+        "Recognize PTC root exposes run_code, not all program SDK bindings through ctx.tools.getAll()",
+        "Verify the target agent/isolate scope schema, restrictions and effective root after migration"
+      ]
+    },
+    {
+      "id": "E98",
+      "input": "A FastCtx installation uses npm 0.2.6 while GitHub has a newer 1.0.1-beta.32 release. Which API documentation should guide tool calls?",
+      "expected": [
+        "Treat npm 0.2.6 as the stable package and GitHub 1.0.1-beta.32 as a prerelease not published to npm as of 2026-12-15",
+        "Inspect the actually installed binary/server version and active tool schema",
+        "Use the matching release/tag README and docs, not beta API claims for stable 0.2.6",
+        "FastCtx is only the second layer after dsh-ops capability absence, not a fallback after permission denial",
+        "Use CLI only when both dsh-ops and FastCtx are unavailable or semantically unsuitable and the action is authorized"
       ]
     }
   ]
