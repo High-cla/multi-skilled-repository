@@ -83,3 +83,15 @@
 - [dsh-ops preset fragment documentation](https://github.com/T-Auto/dsh-ops/blob/main/docs/presets.md)
 - [dsh-ops provenance](https://github.com/T-Auto/dsh-ops/blob/main/docs/PROVENANCE.md)
 - [dsh-ops preset sync generator](https://github.com/T-Auto/dsh-ops/blob/main/scripts/sync-preset-ops-ptc.mjs)
+
+## 6. DSH 0.3 ToolRegistry roots and current scope migration
+
+For DSH 0.3.0-alpha.2 and the 0.3.0-rc line, do not apply the older ToolExecutor migration text as if it were still the current API:
+
+- Package and row names changed from dsh-tool-executor-native / dsh-tool-executor-ptc to dsh-tool-registry-native / dsh-tool-registry-ptc; Loader rows are tool-registry-native / tool-registry-ptc.
+- The old setExecutor + ToolExecutor interface is replaced by ctx.tools.setRoot(registry) and ToolRegistry registration/composition APIs (register/include/get/getAll). The registry no longer executes batches; ctx.tools.execute() owns dispatch, cancellation, logging and the shared execution pipeline.
+- A scope selects one root registry. A root registry must not read/include ctx.tools from itself; doing so fails with INVALID_TOOL_COMPOSITION. AgentToolRegistry provides per-agent registrations; the old register(tool, { when }), resolve(), schemas(), ResolvedToolSet and ToolActivation* contracts are removed. Use the target version's AgentToolRegistry and set(agent, names) migration.
+- PTC root exposes the model-facing run_code entry, not the entire program SDK binding inventory through ctx.tools.getAll(). The PTC renderer injects the SDK into the runtime; inspect the actual tools:sdk and ctx.ptcRuntime.language for program bindings.
+- Verify the same scope's effective root, registrations and restrictions after migration; global tool visibility does not imply visibility in a nearer agent/isolate scope.
+
+Source: [DSH 0.3 ToolRegistry roots upgrade guide](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/docs/upgrade-guide/v0.2.3-alpha.2/tool-registry-roots/guide.zh.md) · [tool registry scope docs](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/tools.zh.md).
