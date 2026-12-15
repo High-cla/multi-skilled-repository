@@ -2,6 +2,8 @@
 
 本文件定义本地文件、搜索、替换与 Bash 的三层执行路由：**dsh-ops → FastCtx → CLI**。先使用当前会话实际发布的 dsh-ops 能力；仅能力未安装/未发布、动态发现或 SDK 加载不可用、或非 DSH 环境时才进入 FastCtx；FastCtx 不可用或不适配时才进入 CLI。权限、凭据围栏、审批或沙箱拒绝不是能力缺失，不得换工具绕过。
 
+dsh-ops v0.5.8 采用单一 dsh-ops plugin row 管理 built-in 与显式 custom consumers；新配置以该行的 global/minimal/standard/cordis/ptc/ops-ptc/presets sections 为准。旧的拆分组件 row 可能只保留兼容告警/空操作；旧 FastCtx background 组件已移除。发布开关只控制工具显示，不改变 host authorization 或 filesystem permission。Native discovery、普通 PTC SDK loader、OPS-PTC JSON directory 是不同机制：discovery.enabled 只配置 Native；普通 ptc.dynamicTools / ops-ptc.dynamicTools 管各自入口，并受 global.dynamicTools AND gate。
+
 ## 1. 决策顺序
 
 1. 确认当前是否为 DSH 会话，并读取实际工具列表、preset、作用域、参数 schema 与权限。
