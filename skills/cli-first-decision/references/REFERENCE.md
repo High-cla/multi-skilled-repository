@@ -1,4 +1,4 @@
-# CLI-First Decision 3.9 — Reference
+# CLI-First Decision 3.13 — Reference
 
 本参考表以 DSH 环境提供的信息为基准。工具调用前仍需确认当前注册状态和参数 schema；未注册的可选工具不得假设存在。
 
@@ -38,7 +38,7 @@ GitHub、Context7 插件不是本地 DSH 的必需依赖。它们只有在当前
 
 ## 3. 工具路由约定
 
-DSH 的 preset 可能只发布部分工具：Standard/Cordis 通常有常驻 `ops_inspect_local_file`、`ops_glob`、`ops_grep`；`ops_read_files` 与 `ops_result` 按需发现。Minimal 通过动态发现激活工具；PTC/OPS-PTC 通过 `run_code` 与生成的 SDK 调用。详细规则见 [DSH-OPS-AND-FASTCTX.md](DSH-OPS-AND-FASTCTX.md)。
+DSH 的 preset 可能只发布部分工具：Standard/Cordis 通常有常驻 `ops_inspect_local_file`、`ops_glob`、`ops_grep`；Minimal 使用当前发布的 Native discovery。普通 `ptc` 通过 `run_code` 与 typed SDK，按需加载用 `ops_load_sdk`；`ops-ptc` 通过 `run_code` 与 JSON 目录 `ops_discover_tool` / `ops_tool_info`，不使用普通 loader。详细规则见 [DSH-OPS-AND-FASTCTX.md](DSH-OPS-AND-FASTCTX.md) 与 [PTC-EXECUTION.md](PTC-EXECUTION.md)。
 
 FastCtx 只有在 dsh-ops 缺失所需能力或非 DSH 环境时才作为第二选择。FastCtx 服务器继承自己的宿主进程权限；不得将其用作 dsh-ops 权限拒绝后的旁路。
 
@@ -130,7 +130,7 @@ DSH `ops_grep` / rg / sg 核查当前源码；非 DSH 或 dsh-ops 能力未发�
 
 | 首选不可用 | 降级顺序 |
 |---|---|
-| dsh-ops 文件读取/多文件读取 | Standard/Cordis 先检查动态发现；Minimal 使用动态 discovery；PTC 检查 `ops_load_sdk`。仍未发布所需能力或非 DSH 环境才用 FastCtx `inspect_local_file` |
+| dsh-ops 文件读取/多文件读取 | Standard/Cordis/Minimal 检查 Native 工具发布；普通 PTC 检查 `ops_load_sdk` 或 `disclosurePolicy: full`；`ops-ptc` 通过 JSON 目录选择。仍未发布所需能力或非 DSH 环境才用 FastCtx `inspect_local_file` |
 | dsh-ops 文件搜索/查找 | 检查当前 preset 是否发布或可动态加载 `ops_grep` / `ops_glob`；缺失时 FastCtx `grep` / `glob`，再考虑 `rg` / `fd` |
 | dsh-ops 批量替换 | 缺失该能力时 FastCtx `replace`（先 dry-run），再考虑 `sd`；语义修改用 edit/write |
 | FastCtx 工具 | 已安装等价 CLI 或已注册的内置工具；先确认数据语义、权限与输出边界 |
