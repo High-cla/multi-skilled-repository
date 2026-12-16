@@ -7,15 +7,20 @@ description: 仅当用户要编辑或创建 DeepSeek Harness（DSH）自身配�
 
 DSH 是"万物皆可插件"的宿主：配置严格校验，格式错误会导致启动失败（fail loud）。以下是常用定制面，但这是**摘要，非权威来源**。
 
-## 当前上游快照：0.3.0-rc.2（2026-12-14 核验）
+## 当前上游快照：0.3.0-rc.3（2026-12-17 核验）
 
-GitHub `dsh-v0.3.0-rc.2` 已发布为 **Pre-release**；npm 根包 `@deepseek-ai/dsh` 当前 `next` 和 `latest` 均解析到 `0.3.0-rc.2`，`alpha` 仍为 `0.3.0-alpha.1`。`latest` 这个 dist-tag 此刻也指向预发布版本，不表示 stable；这些渠道也不能证明现有安装已升级。操作前仍需确认实际 `dsh --version`、可执行文件路径、包来源和 lockfile。
+GitHub `dsh-v0.3.0-rc.3` 于 2026-12-16 发布，状态为 **Pre-release**。npm 根包 `@deepseek-ai/dsh` 的 `next` 与 `latest` 当前均解析到 `0.3.0-rc.3`，`alpha` 仍为 `0.3.0-alpha.1`。`latest` 此刻也指向预发布版本，不代表 stable；registry 标签也不能证明已有安装已升级。RC3 CLI 的 Node.js 要求为 `^24.22.3 || >=26.13.1`。操作前须确认实际 `dsh --version`、可执行文件路径、包来源、Node runtime 与 lockfile。
 
-- **Computer Use（CUA）**：RC2 起可在支持平台的插件页「内置插件配置」中启用；官方子系统文档注明支持 macOS 和 Windows。不要再按旧实验性可选 bundle 作为默认安装路径。启用/授权和 helper 要求依平台及目标版本文档核验。
-- **Computer Use MCP**：`cua-mcp` 是随附 profile，首次启动会按模板初始化；`dsh --profile cua-mcp` 可直接以 stdio 向 MCP 客户端提供 CUA 工具，无需另装组合包。它是独立组合，不要把该组合包再加到含 `dsh-base` 的 profile；已存在的 `cua-mcp` profile 会原样加载，不会自动重写。
-- **旧 Agent 配置兼容**：RC2 的 `dsh-agent-loop` 会忽略旧 `agents` 配置，不会按它创建 Agent。缺省、假值和空数组静默；其他值每次插件加载记录一条弃用警告。新代码通过 `ctx.agents` 创建/恢复 Agent。此行为不同于 RC1；按目标实际运行版本区分。
+- **Computer Use（CUA）默认开启**：RC3 起 macOS/Windows 的 `ui-cua.enabled` 默认值为 `true`，会加载原生提供方、窗口预览及 CUA 工具。需要保持关闭时，在对应 patch 中显式设 `enabled: false`，或在「插件 → 内置插件配置」关闭并重启；默认开启不等于已授予应用授权、屏幕录制或系统输入权限。
+- **内置 computer-use skill**：原生 CUA 提供方的 `offerSkill` 默认变为 `true`。在同一技能注册表层中，内置 skill 优先于用户/自定义目录同名项；项目级同名 skill 仍优先。需保留旧行为时显式设 `offerSkill: false`。
+- **CUA 投屏预览**：桌面预览显示虚拟指针、移动轨迹与点击位置；RC3 还修复 macOS 截图误选指针/提示面板，以及 Windows 取消/失败时输入释放和窗口识别问题。
+- **Chat 模式工具范围**：Web、Desktop 和 `sdk-preset` 的内置 `chat` preset 现在只提供可用的 `web_search` / `web_fetch`；需要其他工具时改用 standard 模式，勿假设已启用插件就会把工具注入 chat。
+- **Session / 持久化 / 测试扩展**：`session.fork` 不再接受 `origin`，侧边对话改用 `sidechat.fork`；自定义 `SessionPersistence.create` 的 fork 输入从 `parentSource.events` 改为 `parentSource.continuation`，并要求父前缀已持久化。生产 Agent 仍使用 `ctx.agents.create/resume/createFromData`；仅测试构造 Agent 改用 `registerTestAgent`。
+- **模型目录**：pi-ai 1.10.0 移除部分模型 ID、调整若干 OpenRouter 上限及推理档位；模型目录缺少图片宽/高上限时现在默认 2000px。只有在自定义模型路由、覆盖或图像请求中涉及这些字段时才应用对应迁移。
 
-来源：[RC2 Release](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.2)、[Computer Use 子系统](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/docs/subsystems/computer-use.zh.md)、[cua-mcp README](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/packages/computer-use/cua-mcp/README.zh.md)、[agent-loop README](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/packages/core/agent-loop/README.zh.md)。
+RC2 的历史差异仍需保留：`dsh --profile cua-mcp` 是随附的独立 stdio MCP profile，不应与含 `dsh-base` 的 profile 混装；旧 `dsh-agent-loop` `agents` 配置在 RC2 为兼容旧 profile 而忽略（RC1 则校验失败），它不会创建 Agent。不要把 RC2 的兼容行为误当成 RC1 或更早版本的规则。
+
+来源：[RC3 Release](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.3)、[RC3 Computer Use 子系统](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.3/docs/subsystems/computer-use.zh.md)、[RC2→RC3 升级指南目录](https://github.com/deepseek-ai/deepseek-harness/tree/master/docs/upgrade-guide/v0.3.0-rc.2)、[npm 根包元数据](https://registry.npmjs.org/@deepseek-ai/dsh)、[官方升级选择规则](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/references/upgrading.md)。
 
 ## 历史版本参考：0.2.2-rc.2（预发布快照，不代表当前 next）
 
@@ -432,7 +437,7 @@ export function apply(ctx: Context) {
 
 ## 0.3.0-rc.1 RC 快照与 npm next 渠道边界（2026-12-13 核验）
 
-本节是截至 2026-12-13 的历史渠道快照，用于区分 GitHub RC 源码候选与 npm `next`。当日官方仓库默认分支为 `master`（未发现名为 `next` 的 Git 分支）；HEAD `bb6cdc38265d7e445b9ae6e18ff025cc918a9b87` 与 tag `dsh-v0.3.0-rc.1` 指向同一提交，GitHub Release `v0.3.0-rc.1` 于 2026-12-12 发布且标记为 **Pre-release**，release notes 明确称其汇总自 `v0.2.2-rc.5` 以来的主要变更。该日 npm 主入口包 `@deepseek-ai/dsh` 的 dist-tag 为 `next=0.3.0-rc.1`、`latest=0.2.2-rc.5`、`alpha=0.3.0-alpha.1`。2026-12-14 的新快照已更新到本文开头的 RC2 状态。任何日期的 dist-tag 都不能证明用户本机已升级，也不能用某个 `@deepseek-ai/dsh-*` 子包的版本代替 CLI 主入口包版本。上游 README 仍将项目标为 developer preview，并提示存在兼容性破坏变更。
+本节是截至 2026-12-13 的历史渠道快照，用于区分 GitHub RC 源码候选与 npm `next`。当日官方仓库默认分支为 `master`（未发现名为 `next` 的 Git 分支）；HEAD `bb6cdc38265d7e445b9ae6e18ff025cc918a9b87` 与 tag `dsh-v0.3.0-rc.1` 指向同一提交，GitHub Release `v0.3.0-rc.1` 于 2026-12-12 发布且标记为 **Pre-release**，release notes 明确称其汇总自 `v0.2.2-rc.5` 以来的主要变更。该日 npm 主入口包 `@deepseek-ai/dsh` 的 dist-tag 为 `next=0.3.0-rc.1`、`latest=0.2.2-rc.5`、`alpha=0.3.0-alpha.1`。2026-12-14 的新快照曾更新到 RC2；当前版本请以本文开头的 RC3 状态为准。任何日期的 dist-tag 都不能证明用户本机已升级，也不能用某个 `@deepseek-ai/dsh-*` 子包的版本代替 CLI 主入口包版本。上游 README 仍将项目标为 developer preview，并提示存在兼容性破坏变更。
 
 ### 0.3.0 版本线的插件迁移边界
 
@@ -447,6 +452,6 @@ export function apply(ctx: Context) {
 - **其他 Host / Client 细节**：Forge 本地 diff APIs 增加 branch head；Message Feedback 改为活跃 Session；LiveShare 在 bundle 列表到达前 fail-closed；SSH daemon 改为 protocol 1.0；Factory button/brand mark 不再接受 caller `className`。
 - **专项功能默认值与安全**：启用 CUA 时必须按平台复核 system-input 授权和 helper 版本；DeepSeek Chat Import bundle 已退役；语音输入默认云端优先；Desktop 更新渠道的最终稳定版/开发版/每日构建名称和解锁规则、app-cast 帧率也有独立迁移指南。
 
-- **Node.js CLI 运行时边界**：`0.2.2-rc.5` 的 `apps/cli/package.json` 声明 `node: >=24.9.0`；RC1 首次收紧为 `^24.22.3 || >=26.13.1`，RC2 保持该范围。按用户实际运行的 CLI 版本选择 engine；当前 registry `next`/`latest` 解析到 RC2，但已有机器可能仍运行 RC5 或更早版本。来源：[npm root package metadata](https://registry.npmjs.org/@deepseek-ai/dsh)、[RC5 manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/apps/cli/package.json)、[RC1 manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/cli/package.json)、[RC2 manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/apps/cli/package.json)。
+- **Node.js CLI 运行时边界**：`0.2.2-rc.5` 的 `apps/cli/package.json` 声明 `node: >=24.9.0`；RC1 起收紧为 `^24.22.3 || >=26.13.1`，RC2/RC3 保持该范围。按实际运行的 CLI 版本选择 engine；截至 2026-12-17，registry `next`/`latest` 解析到 RC3，但已有机器可能仍运行 RC5 或更早版本。来源：[npm root package metadata](https://registry.npmjs.org/@deepseek-ai/dsh)、[RC5 manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/apps/cli/package.json)、[RC1 manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/apps/cli/package.json)、[RC3 manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.3/apps/cli/package.json)。
 
-迁移时应先检查 `docs/upgrade-guide/v0.2.3-alpha.4/` 中对应升级指南、当前包 README 与 `docs/config-catalog.zh.md`，再执行 typecheck、插件测试及隔离 profile smoke test。0.3.0-rc.1/rc.2 不能无条件覆盖用户的 0.2.x 安装；旧版本字段和行为继续按各自版本资料判断。针对 `@deepseek-ai/dsh@next`，registry 当前解析到 RC2；但已安装环境可能仍固定在 RC5 或更早版本，必须先读取真实可执行文件的 `dsh --version` 并确认包来源，再选择契约。
+迁移时应先检查起始版本到目标版本之间相关的相邻 `docs/upgrade-guide/v<T>/` 指南、当前包 README 与目标版本 `docs/config-catalog.zh.md`，再执行 typecheck、插件测试及隔离 profile smoke test。0.3.0-rc.1/rc.2/rc.3 不能无条件覆盖用户的 0.2.x 安装；旧版本字段和行为继续按各自版本资料判断。针对 `@deepseek-ai/dsh@next`，registry 当前解析到 RC3；但已安装环境可能仍固定在 RC5 或更早版本，必须先读取真实可执行文件的 `dsh --version` 并确认包来源，再选择契约。
