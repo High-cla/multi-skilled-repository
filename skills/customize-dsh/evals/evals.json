@@ -409,7 +409,7 @@
       "name": "dsh-030-agent-and-session-state-migration",
       "prompt": "我准备把 DSH 插件从 0.2.2-rc.5 升级到 GitHub 发布的 0.3.0-rc.1 RC。旧代码使用 ctx.agentLoop.createAgent/resume/createFromData、CONFIGURED_AGENT_IDENTITIES_KEY、声明式 agents 配置，以及 ctx.sessionProjections.evaluateState/checkpoint。应该怎样迁移？",
       "assertions": [
-        "核对 npm 主入口 @deepseek-ai/dsh；指出当前 next/latest 指向 RC2，但迁移目标是用户显式指定的 RC1，二者仍均为 Pre-release",
+        "核对 npm 主入口 @deepseek-ai/dsh；指出截至 2026-12-17 当前 next/latest 指向 RC3，而用户显式迁移目标仍是 RC1，二者均为 Pre-release",
         "Agent 创建/恢复迁移到原 owner context 的 ctx.agents.create/resume/createFromData",
         "说明 ctx.agentLoop.create(id, options?, meta?) 仍保留，而 AgentLoop 工厂实现方法变为私有",
         "移除 CONFIGURED_AGENT_IDENTITIES_KEY、相关 launcher identity 类型/ctx.configuredAgentIdentities 与 dsh-agent-loop 声明式 agents Config",
@@ -934,11 +934,11 @@
       "name": "dsh-root-npm-dist-tags-vs-installed-runtime",
       "prompt": "截至今天，DSH 的 next、latest、alpha 分别是什么？我机器上以前安装过 @deepseek-ai/dsh@next，能否直接按该渠道最新版本配置？",
       "assertions": [
-        "核验 npm 根包 @deepseek-ai/dsh 的实时 dist-tag，当前为 next=0.3.0-rc.2、latest=0.3.0-rc.2、alpha=0.3.0-alpha.1",
+        "核验 npm 根包 @deepseek-ai/dsh 的实时 dist-tag，当前为 next=0.3.0-rc.3、latest=0.3.0-rc.3、alpha=0.3.0-alpha.1",
         "明确这些 registry 标签不等于现有机器已升级，必须确认可执行文件路径、dsh --version、package manifest 和 lockfile",
         "不使用任意 @deepseek-ai/dsh-* 子包的 dist-tag 代替 CLI 根包版本",
-        "将 RC2 标为 Pre-release，不误称 stable，即使 npm latest 也指向 RC2",
-        "按本机真实版本选择 Node engine 与 API 契约：RC5 >=24.9.0，RC1/RC2 ^24.22.3 || >=26.13.1"
+        "将 RC3 标为 Pre-release，不误称 stable，即使 npm latest 也指向 RC3",
+        "按本机真实版本选择 Node engine 与 API 契约：RC5 >=24.9.0，RC1/RC2/RC3 ^24.22.3 || >=26.13.1"
       ]
     },
     {
@@ -961,10 +961,10 @@
       "assertions": [
         "识别并引用官方 dsh-doc 技能和 dsh-doc/references/upgrading.md",
         "识别 dsh-upgrade-plugin 技能并区分 stale engines.dsh declaration 与实际 API surface breaking change",
-        "记录当前 48 条 GitHub Release 均为预发布，并另列 tag-only 的 dsh-v0.1.5-rc.3",
+        "记录当前 49 条 GitHub Release 均为预发布，并另列 tag-only 的 dsh-v0.1.5-rc.3",
         "将 persistence archive 额外记录的 10 个早期版本标为 archive-only，不宣称是 10 个 Release",
-        "解释 59 个版本标识是 48 Release + 1 tag-only + 10 archive-only 的审计计数，不是 59 个 Release",
-        "明确官方 24 个 upgrade-guide 目录和 280 个英文 guide.md 只是迁移文件库存，不代表每个版本有完整手册或每篇都适用",
+        "解释 60 个版本标识是 49 Release + 1 tag-only + 10 archive-only 的审计计数，不是 60 个 Release",
+        "明确官方 24 个 upgrade-guide 目录和 289 个英文 guide.md 只是迁移文件库存，不代表每个版本有完整手册或每篇都适用",
         "用 Release notes、目标 tag 的 package README/config catalog/source/tests、migration guides 互相佐证，不把单一来源当成完整兼容性证明"
       ]
     },
@@ -1025,6 +1025,85 @@
         "重复安装已安装 bundle 在 HMR 下可能返回 `already-installed`，不能当作更新流程",
         "解释 `engines.dsh` 存在时优先作为插件兼容性范围，不能仅凭 peerDependencies 推断",
         "引用对应的 plugin-option-placement、stored-credentials-precedence、plugin-install-over-installed 和 plugin-engines-dsh 历史 upgrade guides"
+      ]
+    },
+    {
+      "id": 89,
+      "name": "dsh-rc3-cua-default-and-computer-use-skill",
+      "prompt": "我升级到 DSH 0.3.0-rc.3 后，CUA 为什么自动出现？如何继续关闭它，并避免内置 computer-use skill 覆盖我的自定义技能？",
+      "assertions": [
+        "说明 RC3 的 ui-cua.enabled 默认值变为 true，macOS/Windows 会加载原生 CUA 提供方、窗口预览和相关工具",
+        "说明可在 profile cordis.patch.yml 中显式设 enabled: false，或通过内置插件配置关闭并重启",
+        "明确应用授权、屏幕录制和系统输入权限仍需独立授予，默认开启不代表越权",
+        "说明原生提供方 offerSkill 默认 true；内置同层技能优先于用户/自定义同名项，但项目级 skill 仍优先",
+        "说明设置 offerSkill: false 可恢复不自动提供 skill 的行为",
+        "引用 RC2->RC3 cua-default-enabled 与 computer-use-skill 中文 guide 以及 RC3 CUA subsystem"
+      ]
+    },
+    {
+      "id": 90,
+      "name": "dsh-rc3-chat-tools-and-session-fork",
+      "prompt": "将 DSH 插件升级到 0.3.0-rc.3 后，为什么 chat preset 拿不到其他插件的工具？我的 session.fork({origin:'side'}) 要怎么改？",
+      "assertions": [
+        "说明内置 chat preset 在 Web/Desktop/sdk-preset 仅提供可用的 web_search 和 web_fetch，其他工具调用可能 UNKNOWN_TOOL",
+        "需要其他工具的任务应使用 standard preset，或按目标版本官方 guide 审核定制 chat preset",
+        "说明 session.fork 不再接受 origin，sidechat.fork 是客户端侧栏对话的创建 API",
+        "对不使用 Client sidechat 插件的 Host 插件，按 guide 检查 ctx.sessionController.forkSession plan/meta 用法",
+        "说明历史已存储侧边对话不受 header 回溯转换影响",
+        "引用 chat-tools 和 session-fork-origin-removed guide.zh.md"
+      ]
+    },
+    {
+      "id": 91,
+      "name": "dsh-rc3-session-persistence-fork-continuation",
+      "prompt": "我为 DSH 0.3.0-rc.3 实现自定义 SessionPersistence 后端，升级后 parentSource.events 应如何处理？",
+      "assertions": [
+        "指出 SessionPersistence.create 的 parentSource 由 {sessionId,endSeq,events} 改为 {sessionId,endSeq,continuation}",
+        "continuation 只包含从 endSeq 开始的子会话自有事件，不应重复传入继承前缀",
+        "两个后端都需等待父写者已接受事件持久化，并验证父会话存在且至少有 endSeq 个已存储事件",
+        "seeded header 的 inheritedEventCount 必须等于 endSeq，拒绝 prefix not persisted 等错误",
+        "区分 ctx.agents.create 的 parentSource 请求仍为 {sessionId,endSeq}，不要误将两者一并重命名",
+        "fork 截点只能选已持久化事件，不继承读取时合成的 interrupted turn/end",
+        "引用 session-persistence-fork-continuation 与 session-fork-stored-cut 两份 guide.zh.md"
+      ]
+    },
+    {
+      "id": 92,
+      "name": "dsh-rc3-pi-ai-110-model-and-image-limits",
+      "prompt": "升级到 DSH 0.3.0-rc.3 后，我的自定义 pi-ai 模型路由和长截图请求需要检查哪些兼容性？",
+      "assertions": [
+        "指出 pi-ai 1.10.0 模型目录移除了部分模型 ID，须检查 providers.modelOverrides 和自定义 models 引用",
+        "指出部分 OpenRouter maxTokens/contextWindow 与部分 provider reasoning 档位有变更，按具体模型目录核实",
+        "不推断目录移除等于服务端端点已下线，也不臆造替代模型",
+        "说明模型目录缺少 requestImageMaxDimension 时宽高缺省上限现在为 2000px",
+        "自定义提供商需要更高尺寸时应显式配置 requestImageMaxDimension 并验证网关实际请求图片大小",
+        "引用 pi-ai-1-10-model-catalog 与 pi-image-dimensions 的 RC2->RC3 guide.zh.md"
+      ]
+    },
+    {
+      "id": 93,
+      "name": "dsh-rc3-agent-testkit-register-agent",
+      "prompt": "我在 DSH 0.3.0-rc.3 的测试里调用 ctx.agents.register(agent) 注册 fixture，升级后怎样改？",
+      "assertions": [
+        "指出 dsh-agent 不再提供 ctx.agents.register(agent)",
+        "生产代码使用 ctx.agents.create/resume/createFromData 创建和恢复 Agent 并正确 dispose AgentHandle",
+        "测试、benchmark 或 fixture 注册已构造 Agent 使用 @deepseek-ai/dsh-agent-loop-testkit 的 registerTestAgent(ctx, agent)",
+        "需要等待 agent/created listener 时保留 await 语义，并测试 disposer 清理",
+        "添加 devDependency 而非生产 dependency",
+        "引用 agent-testing-register guide.zh.md"
+      ]
+    },
+    {
+      "id": 94,
+      "name": "dsh-rc3-chat-session-stats-projection",
+      "prompt": "我维护 DSH 0.3.0-rc.3 的自定义 Chat UI，旧代码使用 ChatSnapshot.legacy、LegacyConversationSlice 和 finalNode.timing，如何适配？",
+      "assertions": [
+        "说明 ChatSnapshot.legacy 与 LegacyConversationSlice 已移除，改用 snapshot.order、snapshot.nodes.get/source 等键索引节点",
+        "说明 finalNode.timing 移除，计时从 snapshot.timeline.turns / finalNode.time 等新结构读取",
+        "全会话活动统计须挂载 sessionStats projection，缺失或 steps 为零时隐藏活动统计",
+        "token usage 仍从 tokenUsage projection 读取，不把 sessionStats 与 tokenUsage 混为一谈",
+        "历史 Session/checkpoint 无需格式迁移",
+        "引用 chat-session-stats guide.zh.md"
       ]
     }
   ]

@@ -51,7 +51,7 @@
 ---
 ## DSH 官方资料
 
-## 官方版本与迁移导航（2026-12-14 核验）
+## 官方版本与迁移导航（2026-12-17 核验）
 
 - [上游 `dsh-doc` 技能入口](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/SKILL.md)：官方 DSH 事实检索总入口，要求读取实际安装版本的 docs/package source，并根据任务沿导航表继续读取 reference。
 - [上游 `dsh-doc/references/locate-docs.md`](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/dsh-doc/references/locate-docs.md)：定位实际运行安装、Desktop app.asar、npm 安装或 source checkout；明确 DSH_PROFILE_DIR 不是安装根目录，profile node_modules 里的包也不一定代表正在运行的版本。
@@ -64,13 +64,32 @@
 - [官方历史 Session persistence release archive](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/persistence-changes/releases/README.md)：仅用于追踪历史 Session 格式/root/type 变化；该 archive 明确说明其重建是近似记录，不构成完整产品发布历史或运行时兼容性证明。
 - [GitHub Releases](https://github.com/deepseek-ai/deepseek-harness/releases) / [npm root package metadata](https://registry.npmjs.org/@deepseek-ai/dsh)：分别用于发现源码候选和核验实际 CLI distribution channel；不要把 GitHub 最新 tag、master HEAD、npm 子包 tag 或 `latest/next` 任一项单独等同于本机安装版本。
 
+### RC2 → RC3 迁移指南索引（2026-12-17）
+
+官方 `docs/upgrade-guide/v0.3.0-rc.2/` 目前有 11 组中文指南；vT 目录描述从 vT 升级到后继版本，实际迁移仍按插件/配置触及的 API 和数据面筛选：
+
+- [agent-testing-register](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.3/docs/upgrade-guide/v0.3.0-rc.2/agent-testing-register/guide.zh.md)：测试构造 Agent 改用 `registerTestAgent`；生产 Agent Registry API 不变。
+- [chat-session-stats](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.3/docs/upgrade-guide/v0.3.0-rc.2/chat-session-stats/guide.zh.md)：Chat snapshot、计时与 `sessionStats` projection。
+- [chat-tools](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.3/docs/upgrade-guide/v0.3.0-rc.2/chat-tools/guide.zh.md)：内置 chat preset 的工具范围及 working-directory context。
+- [computer-use-skill](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.3/docs/upgrade-guide/v0.3.0-rc.2/computer-use-skill/guide.zh.md)：内置 `computer-use` skill 默认提供及同名技能优先级。
+- [cua-default-enabled](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.3/docs/upgrade-guide/v0.3.0-rc.2/cua-default-enabled/guide.zh.md)：`ui-cua.enabled` 默认开启；需要关闭时必须显式 opt-out。
+- [cua-native-cleanup](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.3/docs/upgrade-guide/v0.3.0-rc.2/cua-native-cleanup/guide.zh.md)：仅旧实验包源码构建产物清理，普通用户/新 clone 可跳过。
+- [pi-ai-1-10-model-catalog](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.3/docs/upgrade-guide/v0.3.0-rc.2/pi-ai-1-10-model-catalog/guide.zh.md)：模型 ID、OpenRouter token 限制与 reasoning 档位变化。
+- [pi-image-dimensions](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.3/docs/upgrade-guide/v0.3.0-rc.2/pi-image-dimensions/guide.zh.md)：模型目录缺少图片维度上限时默认 2000px。
+- [session-fork-origin-removed](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.3/docs/upgrade-guide/v0.3.0-rc.2/session-fork-origin-removed/guide.zh.md)：`session.fork` 移除 `origin`，侧栏对话使用 `sidechat.fork`。
+- [session-fork-stored-cut](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.3/docs/upgrade-guide/v0.3.0-rc.2/session-fork-stored-cut/guide.zh.md)：fork 只能按已持久化事件截断。
+- [session-persistence-fork-continuation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.3/docs/upgrade-guide/v0.3.0-rc.2/session-persistence-fork-continuation/guide.zh.md)：自定义持久化后端的 `parentSource.continuation` 与父会话已存储前缀校验。
+
+RC3 release notes 另列 CUA 默认开启、投屏虚拟指针/轨迹和 macOS/Windows 修复；行为细节应以目标 tag 的 Computer Use 子系统、平台 README 和上述指南为准。
+
+
 
 ### 配置与启动
 
 - [配置目录（英文，生成文件）](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/config-catalog.md) · [配置目录（中文，生成文件）](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/config-catalog.zh.md) — 每个 package 可配置字段、类型、默认值、注入服务和声明源码。生成文件应由仓库脚本维护，不要手工修改。
 - [CLI 行为参考（中文）](https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/cli/reference/README.zh.md) — profile 初始化、bundle 层、参数边界、dump-config、配置 schema dump；`--from-default-profile` 会替换目标 profile，操作前应备份。
-- [0.3.0-rc.2 发布说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.2) — 当前已发布的 0.3.0 候选版；仍为 Pre-release，不能当作用户已经安装的 stable 版本。
-- [Node 24 迁移指南](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.zh.md) 与 [RC2 CLI manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/apps/cli/package.json) — 当前候选的 Node engine 为 `^24.22.3 || >=26.13.1`；旧版本需按自身 manifest 判断。
+- [0.3.0-rc.3 发布说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.3) — 当前已发布的 0.3.0 候选版，2026-12-16 发布且仍为 Pre-release；npm `next`/`latest` 也已解析至 RC3，但不代表用户现有安装已更新。
+- [Node 24 迁移指南](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.3/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.zh.md) 与 [RC3 CLI manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.3/apps/cli/package.json) — 当前候选的 Node engine 为 `^24.22.3 || >=26.13.1`；旧版本需按自身 manifest 判断。
 - [RC5 条件工具迁移指南](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/docs/upgrade-guide/v0.2.1-rc.2/conditional-tools/guide.zh.md) — 旧 `when` 条件、`toolSet`、`ctx.tools.resolve()` 与自定义执行器迁移；RC1+ 不应继续套用这些 API。
 - [文件修改策略默认值迁移指南](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/upgrade-guide/v0.2.2-alpha.2/fs-observation-policy-default-off/guide.zh.md) — `fs-observation-policy`、read-before-write 与 `apply_patch` 的默认变化。
 - [app-boot package README](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/boot/app-boot/README.md) — profile/bundle composition、HMR 模板差异、启动失败与兼容性门禁。
@@ -332,9 +351,9 @@ dsh --profile <name> --dump-config-schema
 | Headless preset / working directory | [headless-session-preset](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/headless-session-preset/guide.zh.md) / [working-directory-context-plugin](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.4/working-directory-context-plugin/guide.zh.md) / [unrecorded-session-preset](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.4/unrecorded-session-preset/guide.zh.md) | 自定义 headless profile preset registry、working-directory prompt 拆分及未记录 preset 的历史 Session。 |
 | Client React / Slot contracts | [React 19](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/react-19-client-runtime/guide.zh.md) / [responsive props](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/responsive-standard-props/guide.zh.md) / [theme prop](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/theme-standard-prop/guide.zh.md) / [factory roots](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/factory-content-roots/guide.zh.md) / [HOC children](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/hoc-slot-children-outlet/guide.zh.md) / [list roots](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.2/list-item-roots/guide.zh.md) | React 19、标准 hooks、Slot DOM wrapper 与 DOM selector 变化。 |
 
-## 2026-12-14：0.3.0-rc.2 最新候选核验
+## 历史快照：2026-12-14 的 0.3.0-rc.2 核验记录
 
-RC1 下方的资料表是 **RC1 历史快照**，不能代替当前候选。2026-12-14 核验到 GitHub `dsh-v0.3.0-rc.2` Release 已发布并仍为 Pre-release；上游 master HEAD 为 `5cbf6b8d614020bb10f4c1343b0f26c61a40767f`，RC2 tag 指向 `3c8592f5417a5cb74e52832ac656260f3a3b58ee`。npm 根包 `@deepseek-ai/dsh` 的 `next=0.3.0-rc.2`、`latest=0.3.0-rc.2`、`alpha=0.3.0-alpha.1`；latest dist-tag 目前也是 RC，不能称为 stable。实际运行版本仍须单独确认。
+本节保留 2026-12-14 的 RC2 历史核验记录。RC2 Release 为 Pre-release；当日上游 master HEAD 为 `5cbf6b8d614020bb10f4c1343b0f26c61a40767f`，RC2 tag 指向 `3c8592f5417a5cb74e52832ac656260f3a3b58ee`。当日 npm 根包 `@deepseek-ai/dsh` 的 `next=0.3.0-rc.2`、`latest=0.3.0-rc.2`、`alpha=0.3.0-alpha.1`；latest dist-tag 当时也指向 RC，不代表 stable。当前 2026-12-17 核验请看前面的 RC3 导航。
 
 - RC2 CLI 的 `engines.node` 仍为 `^24.22.3 || >=26.13.1`。不要将 RC5 的 `>=24.9.0` 误作 RC2 要求，亦不要把 RC2 engine 套到旧安装。
 - RC2 在 macOS/Windows 插件页「内置插件配置」提供 Computer Use 启用入口。使用前仍应查目标 tag 的 Computer Use 子系统和平台 README，以确认授权、系统输入策略及 helper 要求。
